@@ -14,6 +14,7 @@ from pathlib import Path
 import os
 import sys
 
+import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
@@ -64,6 +65,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'corsheaders',
+    'rest_framework',
     'api',
 ]
 
@@ -78,6 +80,38 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
+
+# Render sets RENDER on every service. It decides whether to trust headers that
+# only Render's proxy (and the Cloudflare edge in front of it) controls.
+ON_RENDER = os.environ.get('RENDER', '').lower() == 'true'
+BEHIND_CLOUDFLARE = ON_RENDER
+
+# Admin login cookies go over HTTPS only. Browsers treat http://localhost as
+# secure, except Safari: set DJANGO_SECURE_COOKIES=False there.
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = (
+    os.environ.get('DJANGO_SECURE_COOKIES', 'True').lower() == 'true'
+)
+
+if ON_RENDER:
+    # TLS ends at the proxy, so without this Django believes every request is
+    # plain HTTP and rejects admin logins for having an https:// Origin.
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
+
+# Render already redirects HTTP to HTTPS (W008), and the host is a subdomain of
+# onrender.com, so preload and includeSubDomains are not ours to set (W005, W021).
+SILENCED_SYSTEM_CHECKS = ['security.W005', 'security.W008', 'security.W021']
+
+# A public JSON API: no sessions, no browsable HTML. Throttle counts live in
+# process memory, so each gunicorn worker keeps its own.
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [],
+    'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
+    'DEFAULT_THROTTLE_RATES': {
+        'chat': os.environ.get('CHAT_RATE_LIMIT', '15/min'),
+        'contact': os.environ.get('CONTACT_RATE_LIMIT', '5/hour'),
+    },
+}
 
 CORS_ALLOWED_ORIGINS = [
     "https://portfolio-frontend-7qkq4q1fk-shubham-s-projects-b0658d3e.vercel.app",
@@ -118,18 +152,26 @@ STATIC_URL = '/static/'
 
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+# Django 5.1 removed STATICFILES_STORAGE and ignores it silently; STORAGES is the
+# replacement. The manifest needs `collectstatic` to have run.
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+}
 
 
 
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
+# Set DATABASE_URL to a hosted Postgres database in production: Render's own disk
+# is not a safe place to keep enquiries. Without it, use SQLite locally.
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
+    'default': dj_database_url.config(
+        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
+        conn_max_age=600,
+        conn_health_checks=True,
+    )
 }
 
 

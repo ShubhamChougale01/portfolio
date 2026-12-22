@@ -6,16 +6,17 @@ import faiss
 from email.utils import formataddr
 
 from django.core.mail import EmailMessage
-from rest_framework.decorators import api_view
+from django.db import DatabaseError
+from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.response import Response
 from django.conf import settings
 from pypdf import PdfReader
 from dotenv import load_dotenv
 from sklearn.feature_extraction.text import TfidfVectorizer
-from django.http import JsonResponse
-from django.views.decorators.csrf import csrf_exempt
 import json
 from .models import ContactSubmission
+from .serializers import ContactSerializer
+from .throttling import ChatThrottle, ContactThrottle
 
 load_dotenv()
 
@@ -49,20 +50,36 @@ MAX_HISTORY_TURNS = 4
 # through to the model, which meant the reply depended on whichever chunks came
 # back - and the resume chunks contain the real address. Match them up front and
 # answer with a fixed line instead.
+#
+# Every alternative has to be about reaching Shubham. Bare "cv" caught computer
+# vision questions, and bare "mobile", "phone" or "email" caught questions about
+# apps and email automations he has built.
 CONTACT_PATTERN = re.compile(
-    r"\b(e-?mail\s*(id|address)?|mail\s*(id|address)|phone|mobile|whatsapp|telephone"
-    r"|contact\s+(him|shubham|details?|info)|get\s+in\s+touch|reach\s+(him|out\s+to)"
-    r"|hire\s+him|linkedin|resume\s+(link|copy)|cv)\b",
+    r"\b((his|shubham'?s?|your|the)\s+(personal\s+|work\s+)?(e-?mail|mail|phone|mobile|cell|whatsapp|telephone|number)"
+    r"(?!\s+(app|application|automation|agent|assistant|bot|project|system|workflow|integration)s?\b)"
+    r"|e-?mail\s+(id|address|him|shubham)|mail\s+(id|address|him)"
+    r"|(phone|mobile|cell|contact|whatsapp|telephone)\s*(number|no\b)"
+    r"|(call|phone|message|text|contact|whatsapp)\s+(him|shubham)|contact\s+(details?|info\w*)"
+    r"|get\s+in\s+touch|reach\s+(him|shubham|out\s+to)"
+    r"|linkedin|(resume|cv)\s+(link|copy)|(copy\s+of|download|send\s+me)\s+(his|the)\s+(resume|cv))\b"
+    r"|^\W*(e-?mail|phone|mobile|whatsapp|contact)\W*$",
     re.IGNORECASE,
 )
 CONTACT_ANSWER = (
     "For anything direct, use the Contact section on this site - it goes straight "
     "to Shubham. I don't hand out personal details here."
 )
-# Only surfaced if the visitor says the form itself is broken.
-CONTACT_FALLBACK_PATTERN = re.compile(
-    r"\b((not|isn'?t|doesn'?t|won'?t)\s+work(ing|s)?|broken|failing|error"
-    r"|won'?t\s+(send|submit))\b",
+# Only surfaced if the visitor says the form itself is broken. Checked on its
+# own, before CONTACT_PATTERN: "the contact form is not working" asks for no
+# contact detail, so nesting it under that pattern meant it never fired.
+FAILURE_PATTERN = re.compile(
+    r"\b((not|isn'?t|doesn'?t|won'?t|didn'?t)\s+(\w+\s+)?(work|send|submit|go|load)(ing|s)?"
+    r"|(can'?t|cannot|can\s+not|unable\s+to)\s+(\w+\s+)?(send|submit|use|contact)"
+    r"|broken|fail(s|ed|ing)?|errors?|stuck|down)\b",
+    re.IGNORECASE,
+)
+CONTACT_FORM_PATTERN = re.compile(
+    r"\b(contact\s+(form|section|page|us)|(the|this|your|web)\s+form|(my|a)\s+(message|enquiry|inquiry))\b",
     re.IGNORECASE,
 )
 CONTACT_FALLBACK_ANSWER = (
@@ -76,7 +93,69 @@ OFF_TOPIC_ANSWER = (
     "one of those and I'll dig it out."
 )
 
+GREETING_PATTERN = re.compile(
+    r"^\W*(hi+|hey+|hello+|hiya|yo|namaste|greetings|good\s+(morning|afternoon|evening))"
+    r"(\s+(there|shubham|bot|all|everyone))?\W*$",
+    re.IGNORECASE,
+)
+GREETING_ANSWER = (
+    "Hi! I can tell you about Shubham's projects, skills, work experience and "
+    "education. What would you like to know?"
+)
+
+# Availability is stated on the site itself, not in the resume, so retrieval has
+# nothing to find. Keep this in step with the badge in Contact.tsx.
+AVAILABILITY_PATTERN = re.compile(
+    r"\b((is|are)\s+(he|shubham|you)\s+(\w+\s+)?(available|free|hireable|looking|open\s+to)"
+    r"|(his|shubham'?s)\s+availability|open\s+to\s+(work|opportunit\w+|offers|freelanc\w+)"
+    r"|(hire|recruit)\s+(him|shubham)|notice\s+period"
+    r"|(does|can|will)\s+(he|shubham)\s+(do|take|accept|work)\s+(on\s+)?(\w+\s+)?(freelanc\w+|contract)"
+    r"|(looking\s+for|available\s+for)\s+(a\s+|new\s+)?(work|job|role|roles|hire|freelanc\w+|contract))\b",
+    re.IGNORECASE,
+)
+AVAILABILITY_ANSWER = (
+    "Yes, Shubham is open to opportunities: freelance, contract and full-time. "
+    "Use the Contact section on this site to start a conversation."
+)
+
+# Questions about the resume as a whole share almost no words with it ("where
+# does he work?" never says "engineer" or "Coditas"), so word matching cannot
+# find the answer. Map the intent straight to the resume section holding it.
+SECTION_INTENTS = [
+    ("Experience", re.compile(
+        r"\b((does|did|is|has|was)\s+(he|shubham)\s+(\w+\s+)?(work|works|worked|working|employed)(?!\s+(on|with))"
+        r"|employ(er|ers|ment)|jobs?|compan(y|ies)|career|work\s+(experience|history)"
+        r"|(his|shubham'?s|years\s+of|professional)\s+(\w+\s+)?experience"
+        r"|current\s+(role|position)|(his|shubham'?s)\s+role|what\s+does\s+(he|shubham)\s+do)\b",
+        re.IGNORECASE)),
+    ("Education", re.compile(
+        r"\b(stud(y|ied|ies|ying)|educat(ion|ed|ional)|college|university|degrees?|graduat\w+"
+        r"|qualifications?|cgpa|gpa|masters?|bachelors?|mca|bsc)\b",
+        re.IGNORECASE)),
+    ("Certifications", re.compile(r"\b(certifi\w+|certs?|credentials?)\b", re.IGNORECASE)),
+    ("Technical Skills", re.compile(
+        r"\b(tech(nical)?\s+(stack|skills?)|(his|shubham'?s|what|which)\s+(\w+\s+)?skills?)\b",
+        re.IGNORECASE)),
+    ("Summary", re.compile(
+        r"\b(who\s+is\s+(he|shubham)|about\s+(him|shubham|yourself)|introduce)\b",
+        re.IGNORECASE)),
+]
+
+# A question that leans on the conversation rather than standing on its own.
+FOLLOW_UP_PATTERN = re.compile(
+    r"\b(more|else|that|this|it|its|those|these|them|same|one|elaborate|continue|go\s+on)\b"
+    r"|^\W*(and|what\s+about|how\s+about|why|how\s+so|so)\b",
+    re.IGNORECASE,
+)
+# Weight of the previous exchange relative to the question; halves per exchange.
+HISTORY_WEIGHT = 0.6
+
+RESUME_HEADINGS = (
+    "Summary", "Technical Skills", "Experience", "Education", "Projects", "Certifications",
+)
+
 faiss_index = None
+resume_sections = {}
 corpus_chunks = []
 chunk_metadatas = []
 vectorizer = None
@@ -120,10 +199,30 @@ def redact_contact_details(text):
     return PHONE_RE.sub("[contact via the site's Contact section]", text)
 
 
-def load_resume_chunks():
+def load_resume_text():
     reader = PdfReader(RESUME_PATH)
     text = "\n".join(page.extract_text() or "" for page in reader.pages)
-    return [f"From Shubham's resume: {c}" for c in chunk_text(redact_contact_details(text))]
+    return redact_contact_details(text)
+
+
+def split_resume_sections(text):
+    """Map each resume heading to its body.
+
+    A heading is on its own line, except where a page break glues it to the end
+    of the previous one ("2018 – 2021Projects").
+    """
+    pattern = re.compile(
+        rf"(?:^|(?<=\d))({'|'.join(RESUME_HEADINGS)})[ \t]*$", re.MULTILINE
+    )
+    matches = list(pattern.finditer(text))
+    return {
+        m.group(1): text[m.end():following.start() if following else len(text)].strip()
+        for m, following in zip(matches, matches[1:] + [None])
+    }
+
+
+def load_resume_chunks(text):
+    return [f"From Shubham's resume: {c}" for c in chunk_text(text)]
 
 PROJECTS_JSON_PATH = os.path.join(
     os.path.dirname(__file__), "..", "..", "frontend", "src", "data", "projects.json"
@@ -152,8 +251,12 @@ def load_portfolio_chunks():
     return chunks
 
 def build_faiss_index():
-    global faiss_index, corpus_chunks, chunk_metadatas, vectorizer
-    resume_chunks = load_resume_chunks()
+    global faiss_index, corpus_chunks, chunk_metadatas, vectorizer, resume_sections
+    resume_text = load_resume_text()
+    resume_sections = split_resume_sections(resume_text)
+    for missing in set(RESUME_HEADINGS) - resume_sections.keys():
+        logger.warning("Resume heading %r not found; questions about it rely on word matching.", missing)
+    resume_chunks = load_resume_chunks(resume_text)
     portfolio_chunks = load_portfolio_chunks()
     corpus_chunks = resume_chunks + portfolio_chunks
     chunk_metadatas = ([{"source": "resume"}] * len(resume_chunks)) + ([{"source": "portfolio"}] * len(portfolio_chunks))
@@ -182,7 +285,34 @@ except Exception:
     logger.exception("Failed to build RAG index at startup; /rag will respond with a fallback message.")
 
 
-def retrieve(question):
+def _is_follow_up(question):
+    return bool(FOLLOW_UP_PATTERN.search(question)) or len(question.split()) <= 3
+
+
+def _query_vector(question, history):
+    """Embed the question, blended with recent turns if it depends on them.
+
+    "Tell me more" has no searchable words and "what tech did that use?" matches
+    every project equally, so on their own they retrieve nothing or anything.
+    The question keeps the larger weight, so naming a new topic still wins.
+    """
+    # The corpus spells it out; without this "CV" only matches "92% CV accuracy".
+    question = re.sub(r"\bcv\b", "computer vision", question, flags=re.IGNORECASE)
+    vector = vectorizer.transform([question]).toarray().astype(np.float32)
+    if history and _is_follow_up(question):
+        weight = HISTORY_WEIGHT
+        # Newest first, one user turn and one reply at a time.
+        for end in range(len(history), 0, -2):
+            exchange = " ".join(m["content"] for m in history[max(0, end - 2):end])
+            vector += weight * vectorizer.transform([exchange]).toarray().astype(np.float32)
+            weight /= 2
+        norm = np.linalg.norm(vector)
+        if norm:
+            vector /= norm
+    return vector
+
+
+def retrieve(question, history=()):
     """Return the chunks that actually match, best first - possibly none.
 
     A question whose every word is out of vocabulary transforms to an all-zero
@@ -190,15 +320,20 @@ def retrieve(question):
     then read as authoritative context to the model, which is where the
     confident wrong answers came from. Check the norm and bail.
     """
-    q_emb = vectorizer.transform([question]).toarray().astype(np.float32)
+    sections = [
+        f"{name} section of Shubham's resume:\n{resume_sections[name]}"
+        for name, pattern in SECTION_INTENTS
+        if name in resume_sections and pattern.search(question)
+    ]
+    q_emb = _query_vector(question, history)
     if not np.any(q_emb):
-        return []
+        return sections
     scores, indices = faiss_index.search(q_emb, min(TOP_K, len(corpus_chunks)))
     best = float(scores[0][0])
     if best < MIN_BEST_SCORE:
-        return []
+        return sections
     floor = best * RELATIVE_FLOOR
-    return [
+    return sections + [
         corpus_chunks[idx]
         for score, idx in zip(scores[0], indices[0])
         if idx != -1 and score >= floor
@@ -231,8 +366,27 @@ def _history_messages(history):
     return messages
 
 
+def _canned_answer(question):
+    """Answers that are policy or site facts, needing neither search nor model."""
+    question = question.replace("\u2019", "'")
+    if GREETING_PATTERN.search(question):
+        return GREETING_ANSWER
+    if FAILURE_PATTERN.search(question) and (
+        CONTACT_FORM_PATTERN.search(question) or CONTACT_PATTERN.search(question)
+    ):
+        return CONTACT_FALLBACK_ANSWER
+    if AVAILABILITY_PATTERN.search(question):
+        return AVAILABILITY_ANSWER
+    if CONTACT_PATTERN.search(question):
+        return CONTACT_ANSWER
+    return None
+
+
 @api_view(['POST'])
+@throttle_classes([ChatThrottle])
 def rag_answer(request):
+    if not isinstance(request.data, dict):
+        return Response({"error": "Expected a JSON object."}, status=400)
     if not GROQ_API_KEY:
         return Response({"answer": "GROQ_API_KEY is not set in the environment."})
     if faiss_index is None or vectorizer is None:
@@ -243,14 +397,12 @@ def rag_answer(request):
         return Response({"answer": "Ask me something about Shubham's projects, skills or experience."})
     question = question[:500]
 
-    if CONTACT_PATTERN.search(question):
-        return Response({
-            "answer": CONTACT_FALLBACK_ANSWER
-            if CONTACT_FALLBACK_PATTERN.search(question)
-            else CONTACT_ANSWER
-        })
+    canned = _canned_answer(question)
+    if canned:
+        return Response({"answer": canned})
 
-    chunks = retrieve(question)
+    history = _history_messages(request.data.get("history"))
+    chunks = retrieve(question, history)
     if not chunks:
         # Nothing relevant retrieved. Answering anyway is exactly how the bot
         # used to make things up, so decline without spending a model call.
@@ -264,7 +416,7 @@ def rag_answer(request):
             model="openai/gpt-oss-120b",
             messages=[
                 {"role": "system", "content": SYSTEM_PROMPT},
-                *_history_messages(request.data.get("history")),
+                *history,
                 {"role": "user", "content": f"CONTEXT:\n{context}\n\nQUESTION: {question}"},
             ],
             temperature=0.2,
@@ -284,6 +436,8 @@ def rag_answer(request):
 
 @api_view(['POST'])
 def chat_endpoint(request):
+    if not isinstance(request.data, dict):
+        return Response({"error": "Expected a JSON object."}, status=400)
     user_message = request.data.get("message", "")
     response = f"You said: {user_message}"
     return Response({"response": response})
@@ -342,29 +496,34 @@ def _send_contact_notification(name, email, subject, message):
         return False
 
 
-@csrf_exempt
+@api_view(['POST'])
+@throttle_classes([ContactThrottle])
 def contact_view(request):
-    if request.method == 'POST':
-        try:
-            data = json.loads(request.body)
-            name = data.get('name')
-            email = data.get('email')
-            subject = data.get('subject')
-            message = data.get('message')
-            if not (name and email and message):
-                return JsonResponse({'error': 'Name, email and message are required.'}, status=400)
+    serializer = ContactSerializer(data=request.data)
+    if not serializer.is_valid():
+        return Response({'error': _contact_error(serializer.errors)}, status=400)
+    fields = serializer.validated_data
 
-            # Save to SQLite database using the ContactSubmission model
-            ContactSubmission.objects.create(
-                name=name,
-                email=email,
-                subject=subject,
-                message=message
-            )
-            notified = _send_contact_notification(name, email, subject, message)
-            return JsonResponse({'status': 'success', 'notified': notified})
-        except Exception as e:
-            print("Error parsing contact form:", e)
-            return JsonResponse({'error': 'Invalid data'}, status=400)
-    else:
-        return JsonResponse({'error': 'Invalid method'}, status=405)
+    # Storage and email are independent routes to the same inbox: losing one
+    # must not lose the enquiry, so only report failure if both are gone.
+    try:
+        ContactSubmission.objects.create(**fields)
+        stored = True
+    except DatabaseError:
+        logger.exception("Could not store the contact enquiry from %s", fields['email'])
+        stored = False
+    notified = _send_contact_notification(**fields)
+    if not (stored or notified):
+        return Response({'error': 'Your message could not be sent.', 'notified': False}, status=503)
+    return Response({'status': 'success', 'notified': notified})
+
+
+def _contact_error(errors):
+    """Boil the serializer errors down to the one line the form can show."""
+    codes = {field: errs[0].code for field, errs in errors.items()}
+    if any(
+        codes.get(field) in ('required', 'blank', 'null')
+        for field in ('name', 'email', 'message')
+    ):
+        return 'Name, email and message are required.'
+    return str(next(iter(errors.values()))[0])
