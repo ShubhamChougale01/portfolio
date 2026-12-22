@@ -343,7 +343,7 @@ const CERTIFICATIONS = [
   {
     name: 'SnowPro Core Certification',
     provider: 'Snowflake',
-    year: 'Aug 2024 – Aug 2026',
+    year: 'Aug 2024 – Aug 2026 (expired)',
     category: 'Snowflake',
     id: 'SNOW00300789',
     link: 'https://achieve.snowflake.com/63e2e2f2-548d-4e11-afd7-8f357820e5ad#acc.8BAykW6u',
