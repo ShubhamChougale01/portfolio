@@ -31,6 +31,21 @@ npm run lint         # eslint
 ## Backend URL
 Set in `src/lib/api.ts`: `VITE_API_URL` if defined at build time, otherwise `http://localhost:8000` on localhost and the Render service everywhere else.
 
+## Routes
+The portfolio has three saved profiles. `/` shows the main one, and each keeps its own address:
+
+| Profile | Look | Address | Code |
+|---|---|---|---|
+| 1 (main) | Signal: particles that change shape | `/profile-1` | `src/signal/` |
+| 2 | Blueprint: technical drawings with a camera blur | `/profile-2` | `src/blueprint/` |
+| 3 | Front page: a newspaper | `/profile-3` | `src/frontpage/` |
+
+**To switch**, change `MAIN` in `src/site/profile.ts` to 1, 2 or 3 and deploy. Or set `VITE_PROFILE` to the number in the hosting settings and redeploy. To try one locally: `VITE_PROFILE=3 npm run dev`.
+
+Words, facts and links shared by all three live in `src/site/content.ts`; projects are in `src/data/projects.json`. The original portfolio stays at `/v1` (`src/pages/Index.tsx`).
+
+`vercel.json` in this folder rewrites unknown paths to `index.html` so these addresses can be opened directly.
+
 ## Structure
 ```
 src/
