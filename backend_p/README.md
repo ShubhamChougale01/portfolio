@@ -39,6 +39,13 @@ python manage.py shell -c "from django.core.management.utils import get_random_s
 `DJANGO_ALLOWED_HOSTS` (comma-separated) when deploying to a different domain.
 See `.env.example` for the full list.
 
+### Production email
+
+Set `RESEND_API_KEY` on Render. Free services there block the SMTP ports, so the
+Gmail settings only work locally or on a paid instance. Without a verified domain,
+Resend only delivers to the address its account was opened with, which must match
+`CONTACT_NOTIFY_EMAIL`. Run `python check_email.py` to test a configuration.
+
 ### Production database
 
 Without `DATABASE_URL` the app uses SQLite, which is only suitable locally. On

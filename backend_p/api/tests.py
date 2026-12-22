@@ -1,6 +1,7 @@
 import json
 from unittest import mock
 
+import httpx
 from django.core import mail
 from django.core.cache import cache
 from django.db import DatabaseError
@@ -189,3 +190,43 @@ class ContactEndpointTests(TestCase):
     def test_rate_limit(self):
         codes = [self.send(self.VALID).status_code for _ in range(6)]
         self.assertEqual(codes, [200] * 5 + [429])
+
+
+@override_settings(
+    EMAIL_IS_CONFIGURED=True,
+    RESEND_API_KEY="re_test",
+    DEFAULT_FROM_EMAIL="onboarding@resend.dev",
+    CONTACT_NOTIFY_EMAIL="owner@example.com",
+    EMAIL_BACKEND="api.email_backends.ResendEmailBackend",
+)
+class ResendTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def send(self, **reply):
+        # The test runner swaps EMAIL_BACKEND for its own; the override above
+        # puts the real one back, with only the network call faked.
+        with mock.patch("api.email_backends.httpx.post", **reply) as post:
+            response = self.client.post(
+                "/api/contact/", json.dumps(ContactEndpointTests.VALID), content_type="application/json"
+            )
+        return response.json(), post
+
+    def test_enquiry_is_posted_to_resend(self):
+        result, post = self.send(return_value=httpx.Response(200, json={"id": "1"}))
+        self.assertTrue(result["notified"])
+        payload = post.call_args.kwargs["json"]
+        self.assertEqual(payload["from"], '"Ada (portfolio)" <onboarding@resend.dev>')
+        self.assertEqual(payload["to"], ["owner@example.com"])
+        self.assertEqual(payload["reply_to"], ["ada@example.com"])
+        self.assertIn("Hello", payload["text"])
+        self.assertIn("User-Agent", post.call_args.kwargs["headers"])
+
+    def test_rejection_and_outage_are_reported_as_unsent(self):
+        for reply in (
+            {"return_value": httpx.Response(403, json={"message": "testing emails only"})},
+            {"side_effect": httpx.ConnectTimeout("timed out")},
+        ):
+            with self.subTest(reply=reply):
+                self.assertFalse(self.send(**reply)[0]["notified"])
+        self.assertEqual(ContactSubmission.objects.count(), 2)
