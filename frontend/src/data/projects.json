@@ -33,11 +33,11 @@
   },
   {
     "title": "ViziSmart (Property Management app/web)",
-    "description": "Developed an AI-powered property management system with Langchain + RAG for contextual chat, a real-time voice assistant (Deepgram + OpenAI + TTS), and on-device defect detection for iOS using CoreML and a custom Swift plugin.",
-    "details": "- Integrated Langchain with RAG (Retrieval Augmented Generation) using OpenAI and vector DBs\n- Custom Capacitor plugin (VisionDetectionPlugin) in Swift for video frame processing and CoreML inference\n- Detection pipeline for cracks, water damage, and structural issues\n- Containerized ML services with Docker\n- Voice assistant using Deepgram, OpenAI, and TTS in Django\n- YOLO-based defect detection (92% accuracy)\n- Vision-based defect detection for iOS using CoreML\n- Scalable LLM workflows for business problems",
+    "description": "Developed an AI-powered property management system with LangChain + RAG for contextual chat, a real-time voice assistant (Deepgram + OpenAI + TTS), and on-device defect detection for iOS using CoreML and a custom Swift plugin.",
+    "details": "- Integrated LangChain with RAG (Retrieval Augmented Generation) using OpenAI and vector DBs\n- Custom Capacitor plugin (VisionDetectionPlugin) in Swift for video frame processing and CoreML inference\n- Detection pipeline for cracks, water damage, and structural issues\n- Containerized ML services with Docker\n- Voice assistant using Deepgram, OpenAI, and TTS in Django\n- YOLO-based defect detection (92% accuracy)\n- Vision-based defect detection for iOS using CoreML\n- Scalable LLM workflows for business problems",
     "category": "AI Project",
     "tech": [
-      "Langchain",
+      "LangChain",
       "RAG",
       "OpenAI",
       "Vector DBs",
