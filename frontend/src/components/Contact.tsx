@@ -99,6 +99,8 @@ const PROCESS_STEPS = [
   { label: 'Deploy & Scale', icon: Rocket, accent: 'blue' },
 ] as const;
 
+const EMAIL_ADDRESS = 'shubham.chougale001@gmail.com';
+
 const DIRECT_CONTACT = [
   {
     label: 'GitHub',
@@ -115,7 +117,7 @@ const DIRECT_CONTACT = [
   {
     label: 'Email',
     action: 'Send a Message',
-    href: 'mailto:shubham.chougale001@gmail.com',
+    href: `mailto:${EMAIL_ADDRESS}`,
     icon: Mail,
   },
 ];
@@ -129,6 +131,8 @@ const Contact = () => {
     message: '',
   });
   const [submitting, setSubmitting] = useState(false);
+  // Pre-filled mailto shown when an enquiry could not be delivered by email.
+  const [mailtoHref, setMailtoHref] = useState<string | null>(null);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setFormData({
@@ -148,18 +152,33 @@ const Contact = () => {
       ? `Company/Project: ${formData.company}\n\n${formData.message}`
       : formData.message;
 
+    const subject = `${selectedCategory} inquiry`;
+    const offerMailto = () =>
+      setMailtoHref(
+        `mailto:${EMAIL_ADDRESS}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`
+      );
+
+    setMailtoHref(null);
     setSubmitting(true);
     try {
-      const { response, data } = await postJSON<{ error?: string }>('/api/contact/', {
+      const { response, data } = await postJSON<{ error?: string; notified?: boolean }>('/api/contact/', {
         name: formData.name,
         email: formData.email,
-        subject: `${selectedCategory} inquiry`,
+        subject,
         message,
       });
-      if (response.ok) {
+      if (response.ok && data?.notified) {
         toast.success("Thank you! I'll get back to you soon.");
         setFormData({ name: '', email: '', company: '', message: '' });
         setSelectedCategory(null);
+      } else if (response.ok || response.status >= 500) {
+        // Accepted but never emailed, or not accepted at all: either way it may
+        // go unseen, so keep what they typed and offer a route that works.
+        toast.error("Your message couldn't be delivered. Please email me directly.");
+        offerMailto();
+      } else if (response.status === 429) {
+        toast.error('Too many messages from your network. Please email me directly.');
+        offerMailto();
       } else {
         toast.error(data?.error || 'Failed to send message.');
       }
@@ -170,6 +189,7 @@ const Contact = () => {
           : 'An error occurred. Please try again later.'
       );
       console.error(error);
+      offerMailto();
     } finally {
       setSubmitting(false);
     }
@@ -414,6 +434,15 @@ const Contact = () => {
                 {submitting ? 'Sending...' : 'Send Message'}
                 <ArrowRight size={16} className="transition-transform duration-200 group-hover:translate-x-1" />
               </button>
+
+              {mailtoHref && (
+                <p role="alert" className="text-center text-sm text-amber-200">
+                  Your message is still here.{' '}
+                  <a href={mailtoHref} className="underline underline-offset-2 hover:text-white">
+                    Email it to me directly
+                  </a>
+                </p>
+              )}
 
               <p className="flex items-center justify-center gap-1.5 text-slate-400 text-xs">
                 <Lock size={12} />

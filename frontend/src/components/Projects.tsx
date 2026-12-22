@@ -377,6 +377,8 @@ const Projects = () => {
                 tabIndex={0}
                 onClick={() => setModalProject(project)}
                 onKeyDown={(e) => {
+                  // Enter on the GitHub link inside belongs to the link.
+                  if (e.target !== e.currentTarget) return;
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
                     setModalProject(project);

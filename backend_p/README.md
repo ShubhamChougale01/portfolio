@@ -5,10 +5,13 @@ Single Django project that powers the portfolio's contact form and AI chatbot. T
 ## Features
 - Django REST Framework API
 - `/rag` — RAG-based chatbot endpoint (TF-IDF retrieval + FAISS + Groq LLM)
-- `/api/contact/` — contact form submissions, persisted to SQLite
+- `/api/contact/` — contact form submissions, stored in the database and emailed on
+- Both endpoints are rate limited by IP
 - CORS enabled for the Vercel-hosted frontend
 
 ## Setup
+
+Requires Python 3.11 or newer.
 
 ```bash
 cd backend_p
@@ -36,31 +39,42 @@ python manage.py shell -c "from django.core.management.utils import get_random_s
 `DJANGO_ALLOWED_HOSTS` (comma-separated) when deploying to a different domain.
 See `.env.example` for the full list.
 
+### Production database
+
+Without `DATABASE_URL` the app uses SQLite, which is only suitable locally. On
+Render, set it to a hosted Postgres URL and make sure the build command runs both
+`python manage.py migrate` and `python manage.py collectstatic --noinput`.
+
 ## Usage
 
 ```bash
 python manage.py runserver
 ```
 
-Runs at `http://localhost:8000`. The frontend hardcodes this URL in dev, so the backend must run on port 8000 locally.
+Runs at `http://localhost:8000`, where the frontend looks for it in dev (override with `VITE_API_URL`).
+
+```bash
+python manage.py test
+```
 
 ## API
 
 ### POST /rag
-- **Body:** `{ "question": "your question here" }`
+- **Body:** `{ "question": "your question here", "history": [{ "role": "user", "content": "..." }] }` (`history` is optional)
 - **Returns:** `{ "answer": "..." }`
-- Retrieves relevant chunks from the resume PDF + hardcoded project summaries via TF-IDF embeddings + FAISS, then asks Groq's `gemma2-9b-it` model to answer using that context.
+- Retrieves relevant chunks from the resume PDF + project summaries via TF-IDF embeddings + FAISS, then asks Groq's `openai/gpt-oss-120b` model to answer using that context.
 
 ### POST /api/contact/
 - **Body:** `{ "name": "...", "email": "...", "subject": "...", "message": "..." }`
-- Saves the submission to the `ContactSubmission` model (SQLite).
+- Saves the submission to the `ContactSubmission` model and emails it on.
+- **Returns:** `{ "status": "success", "notified": true }`. `notified` is `false` when the email was not sent.
 
 ### POST /api/chat
 - Stub echo endpoint (`{"response": "You said: <message>"}`) — not used by the frontend.
 
 ## Configuration
-- Knowledge base source: `api/static/Shubham_AI.pdf` (resume) + the hardcoded `projects` list in `api/views.py`.
-- The FAISS/TF-IDF index is rebuilt at process startup — replace the PDF and restart to update the chatbot's knowledge.
+- Knowledge base source: `api/static/Shubham_AI.pdf` (resume) + `frontend/src/data/projects.json`.
+- The FAISS/TF-IDF index is rebuilt at process startup — replace the PDF or edit the JSON and restart to update the chatbot's knowledge.
 - Groq API key is read from the `GROQ_API_KEY` environment variable; never commit it.
 
 ---
