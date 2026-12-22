@@ -16,7 +16,7 @@ const JOURNEY = [
   {
     phase: 'Then',
     title: 'Computer Vision & Voice AI',
-    body: 'Real-time defect detection and voice-driven assistants for property management at 64-Squares, serving hundreds of properties in production — then a real-time call-routing system for an AI voice platform at CloudBuilders Technologies.',
+    body: 'Real-time defect detection and voice-driven assistants for property management at 64-Squares, serving hundreds of properties in production — then a real-time call-routing system for a confidential client\'s AI voice platform.',
     icon: Eye,
     dot: 'bg-violet-400',
     tile: 'from-violet-500/20 to-violet-600/[0.04] border-violet-400/25 text-violet-300',

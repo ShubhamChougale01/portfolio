@@ -32,7 +32,7 @@
     "featured": false
   },
   {
-    "title": "ViziSmart (Property Management app/web)",
+    "title": "AI Property Management Platform (app/web)",
     "description": "Developed an AI-powered property management system with Langchain + RAG for contextual chat, a real-time voice assistant (Deepgram + OpenAI + TTS), and on-device defect detection for iOS using CoreML and a custom Swift plugin.",
     "details": "- Integrated Langchain with RAG (Retrieval Augmented Generation) using OpenAI and vector DBs\n- Custom Capacitor plugin (VisionDetectionPlugin) in Swift for video frame processing and CoreML inference\n- Detection pipeline for cracks, water damage, and structural issues\n- Containerized ML services with Docker\n- Voice assistant using Deepgram, OpenAI, and TTS in Django\n- YOLO-based defect detection (92% accuracy)\n- Vision-based defect detection for iOS using CoreML\n- Scalable LLM workflows for business problems",
     "category": "AI Project",
@@ -48,8 +48,7 @@
       "Django",
       "TTS"
     ],
-    "imageKey": "vizismart",
-    "client": "Client Project — 64 Squares",
+    "client": "Confidential Client Project — 64 Squares",
     "featured": true
   },
   {
@@ -141,12 +140,12 @@
     ],
     "imageKey": "claimverification",
     "github": "#",
-    "client": "Client Project — Coditas",
+    "client": "Confidential Client Project — Coditas",
     "featured": true
   },
   {
-    "title": "MetricStream — AI Workflow Automation Platform",
-    "description": "Built an AI-powered workflow automation platform for MetricStream (a Governance, Risk & Compliance platform) for a Coditas client engagement, processing 100+ enterprise automations daily using Claude Sonnet and Claude Opus.",
+    "title": "AI Workflow Automation Platform",
+    "description": "Built an AI-powered workflow automation platform for a confidential enterprise client, processing 100+ automations daily using Claude Sonnet and Claude Opus.",
     "details": "- Improved data-extraction accuracy from 78% to 92% via RAG-augmented prompt engineering\n- Architected 10+ custom Model Context Protocol (MCP) servers, expanding platform capabilities 5x\n- Reduced workflow latency 20% and token costs 25% via intelligent caching and dynamic model selection across Claude, OpenAI, and Groq\n- Shipped 5+ major features with 95%+ test coverage",
     "category": "AI Project",
     "tech": [
@@ -161,9 +160,8 @@
       "Windsurf",
       "Tools"
     ],
-    "imageKey": "metricstream",
     "github": "#",
-    "client": "Client Project — Coditas",
+    "client": "Confidential Client Project — Coditas",
     "featured": true
   },
   {
@@ -185,7 +183,7 @@
   },
   {
     "title": "Intelligent Call Routing for AI Voice Platform",
-    "description": "Engineered a production-grade intelligent call routing system on CloudBuilders Technologies' Agentic AI platform, enabling real-time handoffs from autonomous voice agents to human representatives for the platform's enterprise clients.",
+    "description": "Engineered a production-grade intelligent call routing system for a confidential client's voice AI platform, enabling real-time handoffs from autonomous voice agents to human representatives.",
     "details": "- Designed and shipped a context-aware Transfer Call to Human Agent feature using conversation analysis and LLM-driven intent detection\n- Reduced misrouted calls and improved resolution rates for live support teams\n- Integrated Twilio, Plivo, Pipecat, ElevenLabs, OpenAI, and Gemini in a sprint-based agile workflow, delivering the feature end-to-end within a 2-month engagement\n- Built real-time voice pipeline logic in FastAPI, handling concurrent call sessions with sub-500ms routing decisions",
     "category": "AI Project",
     "tech": [
@@ -197,20 +195,25 @@
       "Gemini",
       "FastAPI"
     ],
-    "imageKey": "cloudbuilders",
     "github": "#",
-    "client": "CloudBuilders Technologies — Agentic AI Platform",
+    "client": "Confidential Client Project",
     "featured": true
   },
   {
-    "title": "SECRISA — AI Manufacturing Chatbot",
-    "description": "Domain-specific manufacturing chatbot built with RAG and LangChain for pricing, SKU lookup, budgeting, and product categorization, delivered as a freelance engagement for a Spain-based manufacturer.",
+    "title": "AI Manufacturing Chatbot",
+    "description": "Domain-specific manufacturing chatbot built with RAG and LangChain for pricing, SKU lookup, budgeting, and product categorization, delivered as a freelance engagement for a confidential client.",
     "details": "- Launched a domain-specific manufacturing chatbot (RAG + LangChain) for pricing, SKU lookup, budgeting, and product categorization\n- Reduced manual lookup time by 70% across 200+ daily operations\n- Implemented Tool Calling and Function Calling APIs with dynamic agent routing\n- Enabled accurate multi-turn query execution across heterogeneous product and financial datasets",
     "category": "AI Project",
-    "tech": ["LangChain", "RAG", "ChromaDB", "Tool Calling", "FastAPI", "Python"],
-    "imageKey": "secrisa",
+    "tech": [
+      "LangChain",
+      "RAG",
+      "ChromaDB",
+      "Tool Calling",
+      "FastAPI",
+      "Python"
+    ],
     "github": "#",
-    "client": "Freelance Project — SECRISA (Spain)",
+    "client": "Confidential Freelance Project",
     "featured": false
   },
   {
