@@ -69,6 +69,9 @@ python manage.py test
 - Saves the submission to the `ContactSubmission` model and emails it on.
 - **Returns:** `{ "status": "success", "notified": true }`. `notified` is `false` when the email was not sent.
 
+### GET /healthz
+- **Returns:** `{ "status": "ok" }`. `.github/workflows/keep-alive.yml` pings it every 10 minutes so the free Render instance doesn't go to sleep. GitHub turns scheduled workflows off after 60 days without repository activity; re-enable it from the Actions tab.
+
 ### POST /api/chat
 - Stub echo endpoint (`{"response": "You said: <message>"}`) — not used by the frontend.
 

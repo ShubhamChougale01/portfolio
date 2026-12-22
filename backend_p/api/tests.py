@@ -10,6 +10,12 @@ from . import views
 from .models import ContactSubmission
 
 
+class HealthTests(SimpleTestCase):
+    # SimpleTestCase forbids queries, so this also proves it needs no database.
+    def test_ok(self):
+        self.assertEqual(self.client.get("/healthz").json(), {"status": "ok"})
+
+
 class CannedAnswerTests(SimpleTestCase):
     def assertAnswers(self, expected, questions):
         for question in questions:
