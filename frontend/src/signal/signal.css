@@ -1,0 +1,153 @@
+/* The home page. Everything is drawn in --ink on --ground, and both change
+   together at each chapter, so text always keeps its contrast. */
+
+:root:has(.sig) {
+  transition: --ground 0.45s ease, --ink 0.45s ease, --accent-ink 0.45s ease;
+  scrollbar-color: var(--ink) var(--ground);
+}
+:root:has(.sig) body { background: var(--ground); }
+
+.sig {
+  --gutter: clamp(20px, 4vw, 64px);
+  --display: 'Anybody', 'Arial Black', sans-serif;
+  color: var(--ink);
+  font-size: 18px;
+  line-height: 1.5;
+  overflow-x: clip;
+}
+.sig ::selection { background: var(--ink); color: var(--ground); }
+.sig main { position: relative; }
+.sig h2, .sig h3 { font-family: var(--display); text-wrap: balance; }
+.sig h2 {
+  font-size: clamp(38px, 5.6vw, 92px);
+  font-weight: 900;
+  font-stretch: 78%;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+}
+.sig :is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.sig-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.sig-bar {
+  position: fixed;
+  z-index: 40;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px var(--gutter);
+  font-size: 16px;
+  font-weight: 600;
+  background: linear-gradient(var(--ground) 45%, transparent);
+}
+.sig-sound { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -12px; }
+.sig-bar nav { display: flex; align-items: center; gap: clamp(14px, 2.4vw, 32px); }
+.sig-bar a { padding-block: 10px; white-space: nowrap; }
+.sig-bar a:hover, .sig-contact footer a:hover { text-decoration: underline; text-underline-offset: 5px; }
+
+.sig-stop { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; }
+
+.sig-link { display: inline-block; padding-block: 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 5px; }
+.sig-link:hover { text-decoration-thickness: 3px; }
+
+/* Hero: the brain has the screen to itself, with the name beneath like a title card. */
+.sig-hero {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 84px var(--gutter) clamp(24px, 5vh, 52px);
+  text-align: center;
+}
+.sig-hero h1 {
+  font: 900 clamp(34px, 3.9vw, 60px) / 1 var(--display);
+  font-stretch: 78%;
+  letter-spacing: -0.02em;
+}
+.sig-hero p { margin: 12px 0 20px; max-width: 32em; font-weight: 500; text-wrap: balance; }
+.sig-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; }
+.sig-actions .sig-link { margin-left: 8px; }
+.sig-bar > a { transition: opacity 0.3s, visibility 0.3s; }
+.sig-bar[data-home='true'] > a { opacity: 0; visibility: hidden; }
+
+/* Pinned chapters: the extra height is dwell time for the swarm. */
+.sig-story { height: 180svh; }
+.sig-story-pin {
+  position: sticky;
+  top: 0;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: 84px var(--gutter) 40px;
+}
+.sig-story-copy { width: min(47%, 720px); }
+#vision .sig-story-copy { margin-left: auto; }
+#voice .sig-story-pin { align-items: flex-end; }
+#voice .sig-story-copy { width: min(100%, 1000px); }
+.sig-story-copy > p { margin: 24px 0 28px; max-width: 34em; font-size: clamp(18px, 1.35vw, 21px); font-weight: 500; }
+.sig-story dl { display: flex; flex-wrap: wrap; gap: 16px 40px; margin-bottom: 32px; }
+.sig-story dd { font: 900 clamp(32px, 3.4vw, 54px) / 1 var(--display); font-stretch: 80%; white-space: nowrap; }
+.sig-story dt { margin-top: 6px; font-size: 16px; }
+.sig-story dl > div { display: flex; flex-direction: column; }
+
+/* Work */
+.sig-work { padding: 22vh var(--gutter) 24vh; }
+
+/* Path */
+.sig-path { padding: 20vh 0 18vh; overflow-x: clip; }
+.sig-path > :is(h2, ol, .sig-link) { margin-inline: var(--gutter); }
+.sig-path ol { max-width: min(54%, 760px); margin-block: 48px 72px; }
+.sig-path li:not(.sig-marquee li) { padding: 26px 0; border-top: 3px solid var(--ink); }
+.sig-path ol span { font-weight: 700; }
+.sig-path h3 { font-size: clamp(26px, 2.9vw, 46px); font-weight: 900; font-stretch: 78%; line-height: 1.02; margin: 4px 0 12px; }
+.sig-path ol p { max-width: 34em; font-weight: 500; }
+.sig-tools { background: var(--ink); color: var(--ground); rotate: -2deg; margin: 0 -2vw 40px; padding: 22px 0; }
+.sig-marquee { display: flex; width: max-content; animation: sig-slide 34s linear infinite; }
+.sig-marquee:nth-child(2) { animation-direction: reverse; animation-duration: 44s; }
+.sig-marquee ul { display: flex; flex: none; }
+.sig-marquee li { padding: 4px clamp(14px, 2vw, 32px); font: 900 clamp(28px, 4.4vw, 68px) / 1.1 var(--display); font-stretch: 85%; white-space: nowrap; }
+@keyframes sig-slide { to { transform: translateX(-50%); } }
+
+/* Contact */
+.sig-contact { min-height: 120svh; display: flex; flex-direction: column; justify-content: flex-end; gap: 64px; padding: 24vh var(--gutter) 32px; }
+.sig-contact > div { width: min(52%, 780px); margin-left: auto; }
+.sig-open { margin-top: 18px; font-weight: 500; }
+.sig-contact footer { display: flex; flex-wrap: wrap; gap: 0 28px; padding-right: 72px; font-weight: 600; }
+.sig-contact footer a { padding-block: 10px; }
+
+
+@media (max-width: 899px) {
+  .sig { font-size: 17px; }
+  .sig-hero { padding-bottom: 92px; }
+  .sig-actions { gap: 4px 10px; }
+  .sig-actions .site-button { padding: 0 20px; }
+  .sig-actions .sig-link { margin-left: 0; }
+  .sig-story-pin { align-items: flex-end; padding-bottom: 28px; }
+  .sig-story .sig-story-copy { width: 100%; }
+  .sig-story-copy > p { margin: 14px 0 18px; }
+  .sig-story dl { gap: 12px 26px; margin-bottom: 20px; }
+  .sig-path ol, .sig-contact > div { width: auto; max-width: none; }
+  .sig-contact > div { margin-left: 0; }
+}
+@media (min-width: 900px) and (max-height: 760px) {
+  .sig-story h2, .sig-contact h2 { font-size: min(5.6vw, 8.6vh); }
+  .sig-contact { gap: 28px; }
+  .site-letter { margin-top: 16px; }
+  #voice .sig-story-pin { padding-bottom: 24px; }
+  #voice .sig-story-copy > p { margin: 14px 0 16px; }
+  #voice dl { margin-bottom: 18px; }
+}
+@media (max-width: 420px) { .sig-bar a[href='#path'] { display: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  :root:has(.sig), .sig * { transition: none !important; animation: none !important; }
+  .sig-tour { display: none; }
+  .sig-marquee { width: auto; }
+  .sig-marquee ul { flex-wrap: wrap; }
+  .sig-marquee ul[aria-hidden] { display: none; }
+}

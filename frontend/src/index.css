@@ -193,3 +193,26 @@ All colors MUST be HSL.
 .animate-bounce {
   animation: bounce 1s infinite;
 }
+
+/* Entry screen (SignalIntro) */
+@keyframes signal-caret {
+  50% { opacity: 0; }
+}
+
+@keyframes signal-glitch {
+  0% { text-shadow: -2px 0 #f0445a, 2px 0 #22d3ee; opacity: 0.75; }
+  25% { text-shadow: 3px 0 #f0445a, -3px 0 #22d3ee; opacity: 1; }
+  50% { text-shadow: -1px 1px #f0445a, 1px -1px #22d3ee; opacity: 0.6; }
+  75% { text-shadow: 1px 0 #f0445a, -1px 0 #22d3ee; opacity: 1; }
+  100% { text-shadow: none; }
+}
+
+.signal-caret {
+  animation: signal-caret 1.2s step-end infinite;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .signal-glitch:hover {
+    animation: signal-glitch 0.4s step-end;
+  }
+}

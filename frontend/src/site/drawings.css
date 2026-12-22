@@ -1,0 +1,40 @@
+/* --draw: how much of a drawing exists yet. --mark: the one highlight colour.
+   --mark-ink: text on it. --lit: a part that is switched on. */
+.dw { display: block; width: 100%; height: auto; max-height: 100%; overflow: visible; --lw: 2.5; }
+.dw * { vector-effect: none; }
+.dw text { font: 600 27px var(--label); fill: var(--ink); }
+.dw .dw-small { font-weight: 400; font-size: 23px; }
+.dw :is(path, rect, circle) { fill: none; stroke: var(--ink); stroke-width: var(--lw); stroke-linejoin: round; stroke-linecap: round; }
+.dw .dw-line { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--draw, 1)); }
+.dw .dw-line[stroke-dasharray] { stroke-dasharray: 0.012 0.016; stroke-dashoffset: 0; }
+.dw .dw-box { fill: var(--ground); transition: fill 0.25s; }
+.dw [data-lit] .dw-box { fill: var(--lit); }
+.dw :is(.dw-thin, .dw-etch) { --lw: 2; }
+.dw .dw-heavy { --lw: 4; }
+.dw .dw-faint, .dw .dw-faint path { opacity: 0.42; --lw: 1.75; }
+.dw :is(.dw-fade, .dw-etch, .dw-find, .dw-pulse) { opacity: var(--draw, 1); }
+.dw .dw-dot { fill: var(--mark); stroke: var(--ground); --lw: 3; }
+.dw .dw-end { fill: var(--ink); }
+.dw .dw-mark { stroke: var(--mark); --lw: 4; }
+.dw .dw-node { fill: var(--ground); }
+.dw .dw-label { fill: var(--ground); --lw: 2; }
+.dw .dw-target { stroke: var(--mark); --lw: 4; }
+.dw .dw-tag { fill: var(--mark); stroke: none; }
+.dw text.dw-tag-text { fill: var(--mark-ink); }
+.dw .dw-scan { stroke: var(--mark); --lw: 3; opacity: 0.9; animation: dw-scan 3.6s ease-in-out infinite alternate; }
+.dw .dw-bar { fill: var(--ink); stroke: none; animation: dw-speak 5s linear infinite; }
+.dw .dw-pulse { transform-box: fill-box; transform-origin: center; animation: dw-pulse 1.8s ease-in-out infinite alternate; }
+
+@keyframes dw-scan { to { transform: translateY(330px); } }
+@keyframes dw-speak { 0%, 12% { fill: var(--mark); } 20%, 100% { fill: var(--ink); } }
+@keyframes dw-pulse { to { transform: scale(1.35); } }
+
+.dw-parts-title { font-size: 20px; margin-bottom: 14px; }
+.site-sheet ul.dw-parts { display: flex; flex-wrap: wrap; gap: 14px 0; padding: 0; list-style: none; }
+.site-sheet ul.dw-parts li { position: relative; margin: 0 26px 0 0; padding: 9px 14px; border: 2px solid var(--ink); font-weight: 600; }
+.dw-parts li:not(:last-child)::after { content: ''; position: absolute; left: calc(100% + 2px); top: 50%; width: 26px; border-top: 2px solid var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .dw * { animation: none !important; }
+  .dw .dw-motion { display: none; }
+}
