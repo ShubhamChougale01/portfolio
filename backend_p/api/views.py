@@ -452,9 +452,8 @@ def chat_endpoint(request):
 def _sender_display(name, email):
     """Name the visitor in the From line, over our own sending address.
 
-    The address itself has to stay DEFAULT_FROM_EMAIL — Gmail only lets the
-    authenticated account send, and rewrites anything else — but it does keep
-    the display name, so the inbox shows who wrote in without opening the mail.
+    The address itself has to stay DEFAULT_FROM_EMAIL — Resend and Gmail only
+    send from an address the account owns — but both keep the display name, so the inbox shows who wrote in without opening the mail.
     Replying still goes to the visitor via reply_to.
     """
     label = " ".join((name or email or "Portfolio visitor").split())[:60]
@@ -474,9 +473,8 @@ def _send_contact_notification(name, email, subject, message):
         # endpoint reports notified: true while the enquiry only ever reached
         # the server log. Report the truth; the submission is still stored.
         logger.error(
-            "Contact enquiry from %s was NOT emailed: SMTP credentials are not "
-            "configured, so it was only written to the log. Set EMAIL_HOST_USER "
-            "and EMAIL_HOST_PASSWORD.",
+            "Contact enquiry from %s was NOT emailed: no email credentials are "
+            "configured, so it was only written to the log. Set RESEND_API_KEY.",
             email,
         )
 

@@ -17,6 +17,44 @@ import django
 PLACEHOLDER = 'your.address@gmail.com'
 
 
+def send_test(settings, notify):
+    from django.core.mail import EmailMessage
+
+    print(f'Sending a test email to {notify} ...')
+    try:
+        sent = EmailMessage(
+            subject='Portfolio contact form — test',
+            body=(
+                'This is a test from check_email.py.\n\n'
+                'If you can read this, the contact form will deliver enquiries here.\n'
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            to=[notify],
+        ).send(fail_silently=False)
+    except smtplib.SMTPAuthenticationError as exc:
+        print('\nFAILED: Gmail rejected the credentials.')
+        detail = str(exc)
+        if 'Application-specific password required' in detail:
+            print('  That is your account password. Gmail needs an App Password.')
+        else:
+            print('  Check the address, and that the App Password was pasted without spaces')
+            print('  and has not been revoked.')
+        return 1
+    except (smtplib.SMTPConnectError, TimeoutError, OSError) as exc:
+        print(f'\nFAILED: could not reach {settings.EMAIL_HOST}:{settings.EMAIL_PORT} — {exc}')
+        print('  Port 587 is often blocked on office or campus networks. Try another network.')
+        return 1
+    except Exception as exc:
+        print(f'\nFAILED: {type(exc).__name__}: {exc}')
+        return 1
+
+    if sent:
+        print(f'\nSent. Check {notify} (look in Spam too — the first one often lands there).')
+        return 0
+    print('\nDjango reported nothing sent.')
+    return 1
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--dry-run', action='store_true', help='check config only')
@@ -25,11 +63,17 @@ def main():
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'backend_p.settings')
     django.setup()
     from django.conf import settings
-    from django.core.mail import EmailMessage
 
     user = settings.EMAIL_HOST_USER
     password = settings.EMAIL_HOST_PASSWORD
     notify = settings.CONTACT_NOTIFY_EMAIL
+
+    if settings.RESEND_API_KEY:
+        print('Configuration')
+        print('  Service        : Resend (HTTPS)')
+        print(f'  Sends from     : {settings.DEFAULT_FROM_EMAIL}')
+        print(f'  Delivers to    : {notify}')
+        return 0 if args.dry_run else send_test(settings, notify)
 
     print('Configuration')
     print(f'  SMTP host      : {settings.EMAIL_HOST}:{settings.EMAIL_PORT} (TLS {settings.EMAIL_USE_TLS})')
@@ -68,39 +112,7 @@ def main():
     if args.dry_run:
         return 0
 
-    print(f'Sending a test email to {notify} ...')
-    try:
-        sent = EmailMessage(
-            subject='Portfolio contact form — test',
-            body=(
-                'This is a test from check_email.py.\n\n'
-                'If you can read this, the contact form will deliver enquiries here.\n'
-            ),
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            to=[notify],
-        ).send(fail_silently=False)
-    except smtplib.SMTPAuthenticationError as exc:
-        print('\nFAILED: Gmail rejected the credentials.')
-        detail = str(exc)
-        if 'Application-specific password required' in detail:
-            print('  That is your account password. Gmail needs an App Password.')
-        else:
-            print('  Check the address, and that the App Password was pasted without spaces')
-            print('  and has not been revoked.')
-        return 1
-    except (smtplib.SMTPConnectError, TimeoutError, OSError) as exc:
-        print(f'\nFAILED: could not reach {settings.EMAIL_HOST}:{settings.EMAIL_PORT} — {exc}')
-        print('  Port 587 is often blocked on office or campus networks. Try another network.')
-        return 1
-    except Exception as exc:
-        print(f'\nFAILED: {type(exc).__name__}: {exc}')
-        return 1
-
-    if sent:
-        print(f'\nSent. Check {notify} (look in Spam too — the first one often lands there).')
-        return 0
-    print('\nDjango reported nothing sent.')
-    return 1
+    return send_test(settings, notify)
 
 
 if __name__ == '__main__':
