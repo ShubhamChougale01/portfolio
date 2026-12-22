@@ -4,6 +4,7 @@ import { Github, ExternalLink, ArrowUpRight, Star, X, Layers } from 'lucide-reac
 import rawProjects from '@/data/projects.json';
 import Yolov8Img from '@/assets/project/yolov8.webp';
 import PortfolioImg from '@/assets/project/Portfolio.webp';
+import ViziSmartImg from '@/assets/project/ViziSmart.webp';
 import CIImg from '@/assets/project/TCS-Virtual-Internship.webp';
 import DetImg from '@/assets/project/CNN.webp';
 import TurfImg from '@/assets/project/turftown.webp';
@@ -11,6 +12,8 @@ import DanceImg from '@/assets/project/dance.webp';
 import BuenosImg from '@/assets/project/buenos_aires.webp';
 import ClaimVerificationImg from '@/assets/project/claim-verification.webp';
 import CommerceSupportImg from '@/assets/project/commerce-support-agent.webp';
+import CloudBuildersImg from '@/assets/project/cloudbuilders.webp';
+import SecrisaImg from '@/assets/project/secrisa.webp';
 import AgentHarnessImg from '@/assets/project/agent-harness.webp';
 import OrgKnowledgeHubImg from '@/assets/project/org-knowledge-hub.webp';
 import EngineerOsImg from '@/assets/project/engineer-os.webp';
@@ -44,6 +47,7 @@ interface Project {
 const imageMap: Record<string, string> = {
   yolov8: Yolov8Img,
   portfolio: PortfolioImg,
+  vizismart: ViziSmartImg,
   tcs: CIImg,
   pneumonia: DetImg,
   dance: DanceImg,
@@ -51,6 +55,8 @@ const imageMap: Record<string, string> = {
   buenosaires: BuenosImg,
   claimverification: ClaimVerificationImg,
   commercesupport: CommerceSupportImg,
+  cloudbuilders: CloudBuildersImg,
+  secrisa: SecrisaImg,
   agentharness: AgentHarnessImg,
   orgknowledgehub: OrgKnowledgeHubImg,
   engineeros: EngineerOsImg,
