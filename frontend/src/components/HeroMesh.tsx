@@ -276,14 +276,18 @@ const HeroMesh = () => {
     let onScreen = true;
     const io = new IntersectionObserver(([entry]) => {
       onScreen = entry.isIntersecting;
+      syncRunning();
     });
     io.observe(container);
 
-    const onVisibility = () => {
+    // Run only while the hero is on screen in a visible tab. Both signals go
+    // through here: when only the tab one restarted the loop, returning to the
+    // tab while scrolled past the hero left it frozen for good.
+    const syncRunning = () => {
       if (document.visibilityState === 'visible' && onScreen) start();
       else stop();
     };
-    document.addEventListener('visibilitychange', onVisibility);
+    document.addEventListener('visibilitychange', syncRunning);
 
     const resizeObserver = new ResizeObserver(() => {
       width = container.clientWidth || 1;
@@ -299,11 +303,6 @@ const HeroMesh = () => {
     const startedAt = performance.now();
 
     const tick = (now: number) => {
-      // Idle out while the hero is scrolled away — this is a very tall page.
-      if (!onScreen) {
-        frame = requestAnimationFrame(tick);
-        return;
-      }
       const t = (now - startedAt) / 1000;
 
       for (let i = 0; i < count; i++) {
@@ -435,7 +434,7 @@ const HeroMesh = () => {
       canvas.removeEventListener('webglcontextlost', onContextLost);
       window.removeEventListener('pointermove', onPointerMove);
       document.removeEventListener('pointerleave', onPointerLeave);
-      document.removeEventListener('visibilitychange', onVisibility);
+      document.removeEventListener('visibilitychange', syncRunning);
       io.disconnect();
       resizeObserver.disconnect();
       pointGeo.dispose();

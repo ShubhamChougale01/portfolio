@@ -59,6 +59,8 @@ const AIChatbot = () => {
 
     setMessages((prev) => [...prev, { type: 'user', text }]);
     setInputMessage('');
+    // Suggestion chips unmount and the send button disables, dropping focus.
+    inputRef.current?.focus();
     setLoading(true);
     setSlowHint(false);
 
@@ -69,6 +71,13 @@ const AIChatbot = () => {
         question: text,
         history,
       });
+      if (response.status === 429) {
+        setMessages((prev) => [
+          ...prev,
+          { type: 'bot', text: "That's a lot of questions at once. Give it a minute and ask again." },
+        ]);
+        return;
+      }
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       setMessages((prev) => [
         ...prev,
@@ -139,14 +148,14 @@ const AIChatbot = () => {
           </div>
 
           {/* Messages */}
-          <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+          <div ref={scrollRef} role="log" aria-live="polite" aria-label="Conversation" className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
             {messages.map((message, index) => (
               <div
                 key={index}
                 className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 <div
-                  className={`max-w-[85%] px-3.5 py-2.5 text-[13.5px] leading-relaxed ${
+                  className={`max-w-[85%] px-3.5 py-2.5 text-[13.5px] leading-relaxed whitespace-pre-line break-words ${
                     message.type === 'user'
                       ? 'bg-gradient-to-br from-blue-500 to-violet-500 text-white rounded-2xl rounded-br-md'
                       : 'bg-white/[0.055] border border-white/10 text-slate-200 rounded-2xl rounded-bl-md'
@@ -210,8 +219,7 @@ const AIChatbot = () => {
                 }}
                 placeholder="Ask about projects, skills..."
                 aria-label="Message"
-                className="flex-1 min-w-0 px-3.5 py-2.5 bg-white/[0.04] border border-white/10 rounded-xl text-white placeholder:text-slate-500 text-[13.5px] focus:outline-none focus:border-blue-400/50 focus:ring-2 focus:ring-blue-500/15 transition-all duration-200 disabled:opacity-60"
-                disabled={loading}
+                className="flex-1 min-w-0 px-3.5 py-2.5 bg-white/[0.04] border border-white/10 rounded-xl text-white placeholder:text-slate-500 text-[13.5px] focus:outline-none focus:border-blue-400/50 focus:ring-2 focus:ring-blue-500/15 transition-all duration-200"
               />
               <button
                 onClick={() => send(inputMessage)}

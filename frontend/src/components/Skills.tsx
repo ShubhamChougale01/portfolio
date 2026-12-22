@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -35,6 +35,7 @@ import NationalLevelTechEvent from '@/assets/Certificates/National-level-tech-ev
 import NewHorizon from '@/assets/Certificates/New-horizon-2k20.webp';
 import OneDayInternational from '@/assets/Certificates/One-day-international-competition.webp';
 import ResearchPublication from '@/assets/Certificates/Research Publication Certificate – AJANTA Journal (ISSN 2277-5730).webp';
+import { useFocusTrap } from '@/hooks/use-focus-trap';
 import SectionAmbience from './SectionAmbience';
 
 // Skill card accents. Each entry is a full class string so Tailwind's scanner
@@ -389,7 +390,7 @@ const CERTIFICATIONS = [
     link: DataAnalyticsEssentials,
   },
   {
-    name: 'Basics of Networking',
+    name: 'One Day Industrial Visit: Networking Basics',
     provider: 'I-Medita Learning Solutions',
     year: 'Mar 2022',
     category: 'Programming',
@@ -405,42 +406,42 @@ const CERTIFICATIONS = [
   {
     name: 'Innovative Research Idea',
     provider: 'Vivekanand College, Kolhapur',
-    year: '2020',
+    year: 'Feb 2019',
     category: 'Academic',
     link: InnovativeResearch,
   },
   {
     name: 'Research Publication Certificate – AJANTA Journal (ISSN 2277-5730)',
     provider: 'AJANTA Journal',
-    year: '2020',
+    year: 'Jan – Mar 2019',
     category: 'Academic',
     link: ResearchPublication,
   },
   {
     name: 'Internal Hackathon',
-    provider: 'Vivekanand College, Kolhapur',
-    year: '2020',
+    provider: 'MIT-ADT University, Pune',
+    year: 'Mar 2022',
     category: 'Events',
     link: InternalHackathon,
   },
   {
     name: 'National Level Tech Event (Sharad)',
     provider: 'Sharad Institute',
-    year: '2020',
+    year: 'Sep 2019',
     category: 'Events',
     link: NationalLevelTechEvent,
   },
   {
     name: 'New Horizon 2K20',
-    provider: 'Vivekanand College, Kolhapur',
-    year: '2020',
+    provider: 'The New College, Kolhapur',
+    year: 'Jan 2020',
     category: 'Events',
     link: NewHorizon,
   },
   {
-    name: 'One Day International Competition',
-    provider: 'Vivekanand College, Kolhapur',
-    year: '2020',
+    name: 'One Day International Conference',
+    provider: 'Sadashivrao Mandlik Mahavidyalaya, Murgud',
+    year: 'Mar 2019',
     category: 'Events',
     link: OneDayInternational,
   },
@@ -577,12 +578,15 @@ const Skills = () => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'ArrowLeft') goPrev();
       else if (e.key === 'ArrowRight') goNext();
-      else if (e.key === 'Escape') setModalOpen(false);
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modalOpen, filteredCerts.length]);
+
+  // Moves focus in, keeps Tab inside, returns focus to the card, owns Escape.
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, modalOpen, () => setModalOpen(false));
 
   const handleShare = async (url: string) => {
     try {
@@ -790,8 +794,17 @@ const Skills = () => {
             {visibleCerts.map((cert, index) => (
               <div
                 key={cert.name}
+                role="button"
+                tabIndex={0}
+                aria-label={`View certificate: ${cert.name}`}
                 onClick={() => selectCertAt(index)}
-                className="group cursor-pointer bg-white/[0.03] rounded-xl border border-white/10 overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:border-[#4F8CFF]/40"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    selectCertAt(index);
+                  }
+                }}
+                className="group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F8CFF] bg-white/[0.03] rounded-xl border border-white/10 overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:border-[#4F8CFF]/40"
                 style={{ transition: 'transform 300ms, border-color 300ms, box-shadow 300ms' }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.boxShadow = '0 0 25px rgba(79,140,255,0.18), 0 0 45px rgba(155,92,255,0.10)';
@@ -859,6 +872,11 @@ const Skills = () => {
           onClick={() => setModalOpen(false)}
         >
           <div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={activeCert.name}
+            tabIndex={-1}
             className="bg-[#0b0e1a] text-white rounded-xl shadow-2xl max-w-lg w-full relative border border-white/10"
             onClick={(e) => e.stopPropagation()}
           >
