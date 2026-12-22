@@ -4,10 +4,10 @@
 
 [![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)](https://reactjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
+[![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Django](https://img.shields.io/badge/Django-REST-092E20?logo=django&logoColor=white)](https://www.django-rest-framework.org/)
-[![Groq](https://img.shields.io/badge/Groq-gemma2--9b--it-F55036?logoColor=white)](https://groq.com/)
+[![Groq](https://img.shields.io/badge/Groq-gpt--oss--120b-F55036?logoColor=white)](https://groq.com/)
 [![Deployed on Vercel](https://img.shields.io/badge/Deployed_on-Vercel-000000?logo=vercel&logoColor=white)](https://vercel.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -27,8 +27,8 @@ There is **one backend**, not two: a single Django project (`backend_p/`) serves
 | Styling | Tailwind CSS + shadcn/ui | Responsive, accessible components |
 | Backend | Django + Django REST Framework | Contact API, RAG chatbot endpoint |
 | Retrieval | scikit-learn TF-IDF + FAISS | Embeds queries, retrieves relevant context |
-| LLM | Groq (`gemma2-9b-it`) | Generates answers from retrieved context |
-| Deployment | Vercel (frontend) | Frontend CDN delivery |
+| LLM | Groq (`openai/gpt-oss-120b`) | Generates answers from retrieved context |
+| Deployment | Vercel (frontend), Render (backend) | Hosting |
 
 ---
 
@@ -38,10 +38,10 @@ There is **one backend**, not two: a single Django project (`backend_p/`) serves
 |---|---|
 | Responsive Portfolio UI | Hero, About, Projects, Skills, and Contact sections — mobile-first |
 | AI Chatbot Sidebar | `AIChatbot` component sends questions about the owner and renders the reply |
-| RAG Knowledge Base | Resume PDF + hardcoded project summaries, embedded with TF-IDF (scikit-learn) |
+| RAG Knowledge Base | Resume PDF + project summaries from `projects.json`, embedded with TF-IDF (scikit-learn) |
 | FAISS Vector Search | Fast nearest-neighbour retrieval over embedded document chunks |
-| Groq LLM Inference | Low-latency `gemma2-9b-it` responses via Groq Cloud API |
-| Contact Form | Submissions sent to a Django REST endpoint, persisted to SQLite (`ContactSubmission`) |
+| Groq LLM Inference | Low-latency `openai/gpt-oss-120b` responses via Groq Cloud API |
+| Contact Form | Submissions sent to a Django REST endpoint, stored in the database (`ContactSubmission`) and emailed on |
 | PDF Resume Parsing | Resume PDF parsed and chunked into the retrieval index at process startup |
 
 ---
@@ -50,8 +50,8 @@ There is **one backend**, not two: a single Django project (`backend_p/`) serves
 
 ### Prerequisites
 
-- Node.js >= 18
-- Python >= 3.10
+- Node.js >= 20.19
+- Python >= 3.11
 - A [Groq API key](https://console.groq.com/)
 
 ### 1 — Backend (Django — contact API + RAG chatbot)
@@ -65,7 +65,7 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-Runs at `http://localhost:8000`. Must run on this port — the frontend hardcodes it in dev.
+Runs at `http://localhost:8000`, where the frontend looks for it in dev (override with `VITE_API_URL`). Run the tests with `python manage.py test`.
 
 ### 2 — Frontend
 
@@ -83,7 +83,7 @@ Create a `.env` file in `backend_p/` (not committed):
 
 ```env
 GROQ_API_KEY=your_groq_api_key_here
-DJANGO_SECRET_KEY=change-me-in-production
+DJANGO_SECRET_KEY=your_generated_secret_key
 ```
 
 Without `GROQ_API_KEY`, `/rag` returns a fixed "not set" message instead of an error.
@@ -115,7 +115,7 @@ Most hiring managers spend under two minutes on a portfolio. A chatbot lets them
 ### Django RAG Endpoint (`/rag`)
 
 **What it does**
-The RAG (Retrieval-Augmented Generation) logic lives in `backend_p/api/views.py`. At process startup it parses the owner's resume PDF and a hardcoded list of project summaries, chunks the text, embeds each chunk with a TF-IDF vectorizer (scikit-learn), and stores the vectors in an in-memory FAISS `IndexFlatL2` index. At query time it embeds the incoming question the same way, retrieves the top-k most relevant chunks, and sends them as context to Groq's `gemma2-9b-it` model.
+The RAG (Retrieval-Augmented Generation) logic lives in `backend_p/api/views.py`. At process startup it parses the owner's resume PDF and the project summaries in `frontend/src/data/projects.json`, chunks the text, embeds each chunk with a TF-IDF vectorizer (scikit-learn), and stores the vectors in an in-memory FAISS `IndexFlatIP` index. At query time it embeds the incoming question the same way, retrieves the top-k most relevant chunks, and sends them as context to Groq's `openai/gpt-oss-120b` model.
 
 **Why it matters**
 Sending the full resume to the LLM on every request is wasteful and context-window-limited. FAISS retrieval ensures only the most relevant passages are included, keeping latency low and answers focused. TF-IDF keeps the retrieval step dependency-light — no embedding model download or GPU required.
@@ -125,7 +125,7 @@ Sending the full resume to the LLM on every request is wasteful and context-wind
 ### Django Contact API
 
 **What it does**
-The same Django app exposes a `POST /api/contact/` endpoint that validates the submitted name, email, subject, and message, then saves the entry via the `ContactSubmission` model to SQLite (`db.sqlite3`).
+The same Django app exposes a `POST /api/contact/` endpoint that validates the submitted name, email, subject, and message, then saves the entry via the `ContactSubmission` model to the database (Postgres through `DATABASE_URL` in production, `db.sqlite3` locally) and emails it on. Both this and `/rag` are rate limited by IP.
 
 **Why it matters**
 Using Django's ORM instead of flat-file storage means submissions are queryable and the admin panel works out of the box — no extra infrastructure needed for a personal portfolio.
@@ -135,7 +135,7 @@ Using Django's ORM instead of flat-file storage means submissions are queryable 
 ### PDF Resume Parsing & Knowledge Base
 
 **What it does**
-On process startup the Django app reads the resume PDF (`api/static/Shubham_AI.pdf`) from disk, splits the text into overlapping chunks, and embeds them alongside hand-authored project summary strings from `views.py`. The combined FAISS index is the sole knowledge source the LLM consults.
+On process startup the Django app reads the resume PDF (`api/static/Shubham_AI.pdf`) from disk, splits the text into overlapping chunks, and embeds them alongside the project summaries in `frontend/src/data/projects.json`. The combined FAISS index is the sole knowledge source the LLM consults.
 
 **Why it matters**
 Updating the AI's knowledge is as simple as dropping in a new PDF and restarting — no retraining, no prompt editing. A single source of truth keeps the chatbot's answers consistent with the actual resume.
@@ -161,14 +161,14 @@ Django (api/views.py: rag_answer)
   |
   |  (4) Embed question  -->  TF-IDF vectorizer (scikit-learn)
   |
-  |  (5) k-NN lookup     -->  FAISS IndexFlatL2
+  |  (5) k-NN lookup     -->  FAISS IndexFlatIP
   |                               |
   |                               +-- Resume chunks
   |                               +-- Project summaries
   |
   |  (6) Build prompt with retrieved context
   |
-  |  (7) POST to Groq Cloud API (gemma2-9b-it)
+  |  (7) POST to Groq Cloud API (openai/gpt-oss-120b)
   |
   |  (8) Answer returned to browser
   v
@@ -184,7 +184,7 @@ Django (api/views.py: contact_view)
   |
   |  (10) Validate + save via ContactSubmission model
   v
-SQLite (db.sqlite3)  -->  200 OK
+Database + email  -->  200 OK { "notified": true | false }
 ```
 
 ---
@@ -198,7 +198,7 @@ portfolio/
 │   │   ├── components/              # UI sections: Header, Hero, About,
 │   │   │                            #   Projects, Skills, Contact, AIChatbot
 │   │   ├── pages/                   # Index page — assembles all sections
-│   │   ├── hooks/                   # Custom React hooks (e.g. useChat)
+│   │   ├── hooks/                   # Custom React hooks (focus trap, toast)
 │   │   └── lib/                     # Utility functions and API clients
 │   ├── public/                      # Static assets (favicon, OG image)
 │   └── vite.config.ts               # Vite build configuration
@@ -215,7 +215,7 @@ portfolio/
 │   ├── requirements.txt             # Python dependencies
 │   └── manage.py                    # Django management CLI
 │
-├── vercel.json                      # Vercel deployment + rewrite rules
+├── vercel.json                      # Optional: Django on Vercel (production uses Render)
 └── README.md
 ```
 
@@ -224,7 +224,7 @@ portfolio/
 ## FAQ
 
 **Q: Can I update the chatbot's knowledge without touching code?**
-Mostly. Replace the resume PDF at `backend_p/api/static/Shubham_AI.pdf` and restart the server — the FAISS index is rebuilt on startup. The project summaries, however, are a hardcoded Python list in `views.py`, so updating those does require a code change.
+Yes. Replace the resume PDF at `backend_p/api/static/Shubham_AI.pdf` or edit `frontend/src/data/projects.json`, then restart the server — the FAISS index is rebuilt on startup. Keep the resume headings (Summary, Technical Skills, Experience, Education, Projects, Certifications): the chatbot uses them to answer work, education and skills questions. Availability is a fixed answer in `views.py`.
 
 **Q: Why is there only one backend now — didn't this used to have a separate FastAPI service?**
 Earlier docs described a FastAPI RAG microservice on port 8001, but it was never actually implemented. All logic — contact form and RAG chatbot — lives in the single Django app on port 8000.
@@ -239,7 +239,7 @@ It is read from an environment variable (`GROQ_API_KEY`) at runtime and never co
 A TF-IDF vectorizer (scikit-learn), fit on the resume + project chunks at startup — no external embedding API call, no downloaded model, no additional cost.
 
 **Q: How do I deploy the backend?**
-The frontend deploys to Vercel via `vercel.json`. The Django backend deploys via `vercel.json`'s `@vercel/python` build pointing at `backend_p/backend_p/wsgi.py` (a Render/Railway/Fly.io/VPS deployment also works). Set the `GROQ_API_KEY` environment variable on the host and update the hardcoded backend URL in `AIChatbot.tsx` / `Contact.tsx` if it changes.
+The frontend deploys to Vercel from `frontend/` (`frontend/vercel.json` holds the rewrite rule). The Django backend runs on Render; set `DATABASE_URL` there, and run `migrate` and `collectstatic` in the build. See `backend_p/README.md`. Set the `GROQ_API_KEY` environment variable on the host and set `VITE_API_URL` on the frontend build if the backend URL changes.
 
 **Q: Can I use a different LLM?**
 Yes. The Groq call is isolated inside `rag_answer` in `api/views.py`. Swap in any OpenAI-compatible client (OpenAI, Ollama, Together AI) by changing the client initialisation and model name.
@@ -254,9 +254,9 @@ Yes. The Groq call is isolated inside `rag_answer` in `api/views.py`. Swap in an
 | UI / Styling | Tailwind CSS, shadcn/ui |
 | Backend | Django 5, Django REST Framework |
 | Retrieval | scikit-learn (TF-IDF), FAISS |
-| LLM | Groq Cloud — `gemma2-9b-it` |
+| LLM | Groq Cloud — `openai/gpt-oss-120b` |
 | PDF Ingestion | `pypdf` |
-| Deployment | Vercel (frontend + backend via `@vercel/python`) |
+| Deployment | Vercel (frontend), Render (backend) |
 
 ---
 

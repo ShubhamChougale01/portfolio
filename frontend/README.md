@@ -3,7 +3,7 @@
 React 18 + TypeScript + Vite single-page portfolio, styled with Tailwind CSS and shadcn/ui, with an AI chatbot sidebar and a contact form.
 
 ## Prerequisites
-- Node.js >= 18
+- Node.js >= 20.19
 
 ## Setup
 
@@ -29,23 +29,19 @@ npm run lint         # eslint
 ```
 
 ## Backend URL
-The backend base URL is currently hardcoded in components rather than read from an env var:
-- `src/components/AIChatbot.tsx` — POSTs to `http://localhost:8000/rag` on `localhost`, otherwise a deployed Render URL
-- `src/components/Contact.tsx` — POSTs to `http://localhost:8000/api/contact/`
-
-If you deploy the backend elsewhere, update these URLs directly.
+Set in `src/lib/api.ts`: `VITE_API_URL` if defined at build time, otherwise `http://localhost:8000` on localhost and the Render service everywhere else.
 
 ## Structure
 ```
 src/
 ├── components/   # Header, Hero, About, Projects, Skills, Contact, AIChatbot
 ├── pages/        # Index page — assembles all sections
-├── hooks/        # Custom React hooks (e.g. useChat)
+├── hooks/        # Custom React hooks (focus trap, toast)
 └── lib/          # Utility functions and API clients
 ```
 
 ## Deployment
-Deploys to Vercel via the root `vercel.json`.
+Deploys to Vercel with `frontend/` as the root directory. `vercel.json` sends unknown URLs to the app, which shows its own 404 page.
 
 ---
 MIT License
