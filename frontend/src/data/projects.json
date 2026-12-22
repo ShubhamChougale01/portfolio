@@ -145,8 +145,8 @@
     "featured": true
   },
   {
-    "title": "MetricStream — AI Workflow Automation Platform",
-    "description": "Built an AI-powered workflow automation platform for MetricStream (a Governance, Risk & Compliance platform) for a Coditas client engagement, processing 100+ enterprise automations daily using Claude Sonnet and Claude Opus.",
+    "title": "AI Workflow Automation Platform",
+    "description": "Built an AI-powered workflow automation platform for a confidential Coditas client engagement, processing 100+ enterprise automations daily using Claude Sonnet and Claude Opus.",
     "details": "- Improved data-extraction accuracy from 78% to 92% via RAG-augmented prompt engineering\n- Architected 10+ custom Model Context Protocol (MCP) servers, expanding platform capabilities 5x\n- Reduced workflow latency 20% and token costs 25% via intelligent caching and dynamic model selection across Claude, OpenAI, and Groq\n- Shipped 5+ major features with 95%+ test coverage",
     "category": "AI Project",
     "tech": [
@@ -161,7 +161,6 @@
       "Windsurf",
       "Tools"
     ],
-    "imageKey": "metricstream",
     "github": "#",
     "client": "Client Project — Coditas",
     "featured": true

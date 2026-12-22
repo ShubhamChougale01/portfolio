@@ -11,7 +11,6 @@ import TurfImg from '@/assets/project/turftown.webp';
 import DanceImg from '@/assets/project/dance.webp';
 import BuenosImg from '@/assets/project/buenos_aires.webp';
 import ClaimVerificationImg from '@/assets/project/claim-verification.webp';
-import MetricStreamImg from '@/assets/project/metricstream.webp';
 import CommerceSupportImg from '@/assets/project/commerce-support-agent.webp';
 import CloudBuildersImg from '@/assets/project/cloudbuilders.webp';
 import SecrisaImg from '@/assets/project/secrisa.webp';
@@ -55,7 +54,6 @@ const imageMap: Record<string, string> = {
   turftown: TurfImg,
   buenosaires: BuenosImg,
   claimverification: ClaimVerificationImg,
-  metricstream: MetricStreamImg,
   commercesupport: CommerceSupportImg,
   cloudbuilders: CloudBuildersImg,
   secrisa: SecrisaImg,

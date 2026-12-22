@@ -41,7 +41,7 @@ const SPECIALIZATIONS = [
     title: 'LLM & Agentic Systems',
     stack: 'Claude, MCP server design, LangGraph, CrewAI, RAG',
     note: 'Production-grade agent platforms, not prototypes',
-    proof: '99.2% uptime serving 10,000+ daily users · 10+ custom MCP servers',
+    proof: '99.2% uptime under 10,000+ concurrent users · 10+ custom MCP servers',
     icon: Brain,
     tile: 'from-blue-500/20 to-blue-600/[0.04] border-blue-400/25 text-blue-300',
     hover: 'hover:border-blue-400/40 hover:shadow-[0_0_30px_rgba(79,140,255,0.13)]',
@@ -336,7 +336,7 @@ const Hero = () => {
           <p className="text-slate-300 text-base md:text-lg leading-relaxed">
             Hi! I'm Shubham — a Production AI Systems Engineer. I build AI systems that survive
             production, not demos that survive a screen-share: over 3+ years I've shipped LLM
-            platforms serving 10,000+ daily users at 99.2% uptime, architected 10+ custom MCP
+            platforms serving 10,000+ concurrent users at 99.2% uptime, architected 10+ custom MCP
             servers expanding what a single AI platform can do 5x, and designed multi-agent
             workflows (LangGraph, CrewAI) that cut manual work by 65% at scale.
           </p>
