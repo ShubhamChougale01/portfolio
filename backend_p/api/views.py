@@ -382,6 +382,13 @@ def _canned_answer(question):
     return None
 
 
+@api_view(['GET', 'HEAD'])
+def healthz(request):
+    """Pinged by .github/workflows/keep-alive.yml so the free Render instance
+    never idles. Touches no database, so it doesn't keep that awake too."""
+    return Response({"status": "ok"})
+
+
 @api_view(['POST'])
 @throttle_classes([ChatThrottle])
 def rag_answer(request):
