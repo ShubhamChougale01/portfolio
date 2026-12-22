@@ -233,14 +233,24 @@ DEFAULT_FROM_EMAIL = os.environ.get(
     'DEFAULT_FROM_EMAIL', EMAIL_HOST_USER or 'portfolio@localhost'
 )
 
+# Resend sends over HTTPS and wins when its key is set: Render blocks SMTP on free
+# services, so the Gmail route above only works locally or on a paid instance.
+RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '').strip()
+if RESEND_API_KEY:
+    # resend.dev needs no domain of our own, but only delivers to the address the
+    # Resend account was opened with, so CONTACT_NOTIFY_EMAIL must be that one.
+    # DEFAULT_FROM_EMAIL is not reused: a Gmail sender would be rejected.
+    DEFAULT_FROM_EMAIL = os.environ.get('RESEND_FROM_EMAIL', 'onboarding@resend.dev')
+
 # Without credentials, print the message to the server log instead of failing
 # to connect — so local development still exercises the whole path.
-EMAIL_IS_CONFIGURED = bool(EMAIL_HOST_USER and EMAIL_HOST_PASSWORD)
-EMAIL_BACKEND = (
-    'django.core.mail.backends.smtp.EmailBackend'
-    if EMAIL_IS_CONFIGURED
-    else 'django.core.mail.backends.console.EmailBackend'
-)
+EMAIL_IS_CONFIGURED = bool(RESEND_API_KEY or (EMAIL_HOST_USER and EMAIL_HOST_PASSWORD))
+if RESEND_API_KEY:
+    EMAIL_BACKEND = 'api.email_backends.ResendEmailBackend'
+elif EMAIL_IS_CONFIGURED:
+    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+else:
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 
 if not EMAIL_IS_CONFIGURED:
     # Say so, loudly and on stderr. This fallback is a convenience locally and a
@@ -261,7 +271,7 @@ if not EMAIL_IS_CONFIGURED:
         f"    Missing: {', '.join(_missing)}\n"
         "    Enquiries will be printed to this log instead of delivered, and\n"
         "    /api/contact/ will report \"notified\": false.\n"
-        "    Set these on the Render service (or in .env locally) and restart.\n"
-        "    Gmail needs a 16-character App Password, not the account password.\n"
+        "    On Render, set RESEND_API_KEY instead: free services cannot use SMTP.\n"
+        "    Locally, Gmail needs a 16-character App Password.\n"
         "\n"
     )
