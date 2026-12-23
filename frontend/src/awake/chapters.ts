@@ -26,8 +26,8 @@ export interface Chapter {
   opacity?: number;
   /** Used on small screens where the copy has to run over the swarm. */
   narrowOpacity?: number;
-  /** 600 to 899px wide: room to stand beside the copy instead of behind it. */
-  tablet?: { side: number; opacity: number };
+  /** 600 to 899px wide: room to stand beside the copy, full height, not behind it. */
+  tablet?: { side: number; opacity: number; stretch: number };
   mood: Mood;
 }
 
@@ -43,6 +43,6 @@ export const CHAPTERS: Chapter[] = [
   { id: 'vision', shape: 'eye', ground: '#0a0a08', ink: '#f4f1e8', accent: '#ece8dc', dust: '#ece8dc', spark: '#ff4526', side: -1, mood: { open: 1300, melody: 0.16, pulse: 0 } },
   { id: 'knowledge', shape: 'graph', ground: '#0a0810', ink: '#f4f1e8', accent: '#c8b6ff', dust: '#a084ff', spark: '#ff4f9a', side: 1, spin: 0.14, mood: { open: 2800, melody: 0.6, pulse: 0.3 } },
   { id: 'work', shape: 'galaxy', ground: '#08080b', ink: '#f4f1e8', accent: '#ff4a1c', side: 0, spin: 0.05, opacity: 0.32, mood: { open: 1900, melody: 0.36, pulse: 0.65 } },
-  { id: 'path', shape: 'helix', ground: '#ffd21f', ink: '#141002', accent: '#1f22e0', side: 1, spin: 0.35, narrowOpacity: 0.09, tablet: { side: 0.34, opacity: 0.85 }, mood: { open: 3400, melody: 0.62, pulse: 0.9 } },
+  { id: 'path', shape: 'helix', ground: '#ffd21f', ink: '#141002', accent: '#1f22e0', side: 1, spin: 0.35, narrowOpacity: 0.09, tablet: { side: 0.34, opacity: 0.85, stretch: 1.4 }, mood: { open: 3400, melody: 0.62, pulse: 0.9 } },
   { id: 'contact', shape: 'greeting', ground: '#08080b', ink: '#f4f1e8', accent: '#ff4a1c', side: -1, narrowOpacity: 0.2, mood: { open: 1000, melody: 0.24, pulse: 0 } },
 ];

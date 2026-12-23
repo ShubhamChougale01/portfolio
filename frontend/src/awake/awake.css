@@ -13,3 +13,7 @@
 @media (min-width: 600px) and (max-width: 899px) {
   .awake .sig-path > :is(h2, ol) { max-width: 58%; }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  :root:has(.awake) { scroll-behavior: auto; }
+}

@@ -275,15 +275,17 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     const spot = narrow
       ? {
           x: (beside?.side ?? 0) * viewWidth,
-          y: c.narrowLift ?? 2.05,
+          y: beside ? 0 : (c.narrowLift ?? 2.05),
           scale: Math.min(viewWidth / 7.6, 0.75) * (c.narrowScale ?? 1),
           opacity: beside?.opacity ?? c.narrowOpacity ?? c.opacity ?? 1,
+          stretch: beside?.stretch ?? 1,
         }
       : {
           x: c.side * viewWidth * 0.23,
           y: c.lift ?? 0,
           scale: Math.min(viewWidth / 13, 1.05) * (c.scale ?? 1),
           opacity: c.opacity ?? 1,
+          stretch: 1,
         };
     if (c.shape === 'brain') {
       spot.scale = Math.max(Math.min(spot.scale, hero.room / (BRAIN.up + BRAIN.down)), 0.2);
@@ -340,6 +342,7 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
 
     points.position.set(mix(here.x, next.x, t), mix(here.y, next.y, t), 0);
     points.scale.setScalar(mix(here.scale, next.scale, t) * (1 + level * 0.12));
+    points.scale.y *= mix(here.stretch, next.stretch, t);
 
     const spin = mix(a.spin ?? 0, b.spin ?? 0, t);
     if (!still) {
