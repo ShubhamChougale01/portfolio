@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useThemeColor } from '@/site/use-theme-color';
 import { Volume2, VolumeX } from 'lucide-react';
 import AIChatbot from '@/components/AIChatbot';
 import portrait from '@/assets/Profile.webp';
@@ -33,6 +34,8 @@ const FrontPageHome = () => {
   const closeProject = useCallback(() => setProject(null), []);
   const openByTitle = (title: string) =>
     setProject(PROJECTS.find((p) => p.title === title) ?? null);
+
+  useThemeColor('#ffffff');
 
   useEffect(() => {
     setMood({ open: 800, melody: 0.1, pulse: 0 });

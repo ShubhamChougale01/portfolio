@@ -143,6 +143,46 @@
   #voice dl { margin-bottom: 18px; }
 }
 @media (max-width: 420px) { .sig-bar a[href='#path'] { display: none; } }
+@media (max-width: 379px) { .sig-bar { gap: 10px; font-size: 15px; } .sig-bar nav { gap: 12px; } }
+@media (max-width: 339px) { .sig-bar { font-size: 14px; } .sig-bar nav { gap: 9px; } }
+
+/* Small phones: everything in a story has to fit, since it is pinned. */
+@media (max-width: 899px) and (max-height: 700px) {
+  .sig .sig-story h2 { font-size: 32px; }
+  .sig .sig-story-copy > p { margin: 10px 0 12px; font-size: 16px; line-height: 1.4; }
+  .sig .sig-story dl { margin-bottom: 14px; }
+  .sig .sig-story dd { font-size: 27px; }
+  .sig .sig-story dt { margin-top: 2px; font-size: 15px; }
+  .sig .sig-story-pin { padding-bottom: 16px; }
+}
+
+@media (max-width: 359px) {
+  .sig-hero h1 { font-size: 29px; }
+  .sig .sig-story dl { gap: 8px 16px; }
+  .sig .sig-story dd { font-size: 23px; }
+  .sig .sig-story dt { font-size: 14px; }
+  .sig .sig-story-copy .site-button { padding: 0 14px; font-size: 16px; }
+}
+
+/* A phone held sideways: copy on one half, shape on the other. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .sig { font-size: 16px; }
+  .sig-bar { padding-block: 4px; }
+  .sig h2, .sig .sig-story h2 { font-size: clamp(24px, 8vh, 34px); }
+  .sig .site-button { min-height: 44px; padding: 0 18px; }
+  .sig-hero { align-items: flex-start; justify-content: center; padding: 56px var(--gutter) 16px; text-align: left; }
+  .sig-hero > * { max-width: 52%; }
+  .sig-actions { justify-content: flex-start; }
+  .sig .sig-story-pin, #voice .sig-story-pin { align-items: center; padding: 56px var(--gutter) 12px; }
+  .sig .sig-story .sig-story-copy, #voice.sig-story .sig-story-copy { width: 50%; }
+  .sig .sig-story-copy > p { margin: 8px 0 10px; font-size: 15px; line-height: 1.38; }
+  .sig .sig-story dl { gap: 6px 18px; margin-bottom: 12px; }
+  .sig .sig-story dd { font-size: 23px; }
+  .sig .sig-story dt { margin-top: 0; font-size: 13px; }
+  .sig .sig-path ol { max-width: 54%; }
+  .sig .sig-contact > div { width: 52%; margin-left: auto; }
+  .sig .site-letter { font-size: 19px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   :root:has(.sig), .sig * { transition: none !important; animation: none !important; }

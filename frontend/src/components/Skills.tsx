@@ -684,7 +684,7 @@ const Skills = () => {
                         type="button"
                         aria-pressed={isSelected}
                         onClick={() => toggleSkill(group.title, skill.name)}
-                        className={`px-2.5 py-1 rounded-lg text-[12px] leading-none border transition-all duration-200 ${
+                        className={`px-2.5 py-1 [@media(pointer:coarse)]:px-3 [@media(pointer:coarse)]:py-2.5 rounded-lg text-[12px] leading-none border transition-all duration-200 ${
                           skill.level >= CORE_THRESHOLD
                             ? accent.chip
                             : 'bg-white/[0.04] border-white/10 text-slate-400'
@@ -774,7 +774,7 @@ const Skills = () => {
               <button
                 key={cat}
                 onClick={() => setActiveCategory(cat)}
-                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors duration-200 ${
+                className={`px-3 py-1.5 [@media(pointer:coarse)]:py-3 rounded-md text-xs font-medium transition-colors duration-200 ${
                   activeCategory === cat
                     ? 'bg-white/10 text-white border border-white/20'
                     : 'text-white/50 hover:text-white/80 border border-transparent'

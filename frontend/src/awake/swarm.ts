@@ -24,6 +24,7 @@ import { PATH_LIGHT, PATH_UNIFORMS } from './scenes/path';
 import type { SceneInput, Stage } from './scenes/stage';
 import { VOICE_HUMAN, VOICE_UNIFORMS } from './scenes/voice';
 import { SHAPES } from '@/signal/shapes';
+import { fitInto, gapAbove, halfHeight, isLandscapePhone } from '@/signal/fit';
 
 /**
  * One particle system for the whole page. All shapes live on the GPU as vertex
@@ -179,6 +180,10 @@ const SLOW_FRAME = 0.022;
 /** Pixels kept clear above the name, and for the menu bar. */
 const HERO_GAP = 14;
 const BAR = 56;
+/** The bar and, below it, the line that explains a scene. */
+const NOTE = 90;
+/** Opacity of a shape with no room of its own, so the copy over it stays readable. */
+const BEHIND = 0.2;
 /** How far the brain reaches above and below its centre, with room to tilt. */
 const BRAIN = { up: 2.25, down: 2.75 };
 /** Seconds for the intro's lettering to change, and to be read. */
@@ -297,8 +302,10 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
   };
   let narrow = false;
   let tablet = false;
-  /** Too short for the shape to stand clear of the copy. */
-  let cramped = false;
+  /** The space above each story's copy on a phone held upright, clear of the scene's note. */
+  let gaps: ReturnType<typeof gapAbove>[] = [];
+  let landscape = false;
+  const halves = forms.map(halfHeight);
   /** The gap the brain has to fit in, in world units: its floor and its height. */
   let hero = { floor: -4, room: 8 };
   /** Something other than the scroll changed, so a still page must redraw. */
@@ -318,10 +325,11 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     camera.updateProjectionMatrix();
     viewWidth = 2 * camera.position.z * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect;
     setLetters();
-    narrow = w < 900;
+    landscape = isLandscapePhone();
+    narrow = w < 900 && !landscape;
     tablet = narrow && w >= 600;
-    cramped = narrow && h < 720;
     const unitsPerPixel = viewWidth / w;
+    gaps = CHAPTERS.map((c) => (narrow ? gapAbove(c.id, NOTE, unitsPerPixel) : null));
     const heroTop = input.heroTop();
     hero = {
       floor: (h / 2 - heroTop + HERO_GAP) * unitsPerPixel,
@@ -329,7 +337,7 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     };
     uniforms.uAspect.value = w / h;
     uniforms.uView.value.set(w, h);
-    uniforms.uSize.value = 2.6 * dpr * Math.max(h / 900, 0.8);
+    uniforms.uSize.value = 2.6 * dpr * Math.max(h / 900, landscape ? 0.55 : 0.8);
   };
   resize();
 
@@ -406,14 +414,19 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
           stretch: beside?.stretch ?? 1,
         }
       : {
-          x: c.side * viewWidth * 0.23,
-          y: c.lift ?? 0,
-          scale: Math.min(viewWidth / 13, 1.05) * (c.scale ?? 1),
-          opacity: c.opacity ?? 1,
+          x: ((landscape && c.landscape?.side) || c.side) * viewWidth * 0.23,
+          y: landscape ? 0 : (c.lift ?? 0),
+          scale: Math.min(viewWidth / 13, 1.05) * ((landscape && c.landscape?.scale) || (c.scale ?? 1)),
+          opacity: (landscape && c.landscape?.opacity) || (c.opacity ?? 1),
           stretch: 1,
         };
-    if (cramped && c.shape !== 'brain') spot.opacity = Math.min(spot.opacity, 0.22);
-    if (c.shape === 'brain') {
+    if (narrow && document.getElementById(c.id)?.matches('.sig-story')) {
+      const index = CHAPTERS.indexOf(c);
+      const gap = gaps[index];
+      if (gap) Object.assign(spot, fitInto(gap, halves[index], spot.y, spot.scale));
+      else spot.opacity = BEHIND;
+    }
+    if (c.shape === 'brain' && !landscape) {
       spot.scale = Math.max(Math.min(spot.scale, hero.room / (BRAIN.up + BRAIN.down)), 0.2);
       spot.y = Math.max(spot.y, hero.floor + BRAIN.down * spot.scale);
     }

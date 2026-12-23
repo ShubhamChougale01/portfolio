@@ -16,6 +16,7 @@ import {
 import { soundLevel } from '@/lib/soundtrack';
 import { CHAPTERS, type Chapter } from './chapters';
 import { SHAPES } from './shapes';
+import { fitInto, gapAbove, halfHeight, isLandscapePhone } from './fit';
 
 /**
  * One particle system for the whole page. All shapes live on the GPU as vertex
@@ -100,6 +101,13 @@ export interface SwarmInput {
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const TAU = Math.PI * 2;
+/** How far the brain reaches above and below its middle. */
+const BRAIN = { up: 2.25, down: 2.75 };
+/** Pixels: the bar across the top, and the space between the brain and the name. */
+const BAR = 56;
+const HERO_GAP = 14;
+/** Opacity of a shape with no room of its own, so the copy over it stays readable. */
+const BEHIND = 0.2;
 
 /** Colours go to the screen exactly as written in CSS, so skip conversion. */
 const raw = (hex: string) => {
@@ -169,6 +177,12 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
 
   let viewWidth = 1;
   let narrow = false;
+  let landscape = false;
+  const halves = forms.map(halfHeight);
+  /** The space above each story's copy on a phone held upright. */
+  let gaps: ReturnType<typeof gapAbove>[] = [];
+  /** The space above the name, which the brain has to fit in. */
+  let hero = { floor: -4, room: 8 };
   const resize = () => {
     const { innerWidth: w, innerHeight: h } = window;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
@@ -177,9 +191,15 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     viewWidth = 2 * camera.position.z * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect;
-    narrow = w < 900;
+    landscape = isLandscapePhone();
+    narrow = w < 900 && !landscape;
+    const unitsPerPixel = viewWidth / w;
+    gaps = CHAPTERS.map((c) => (narrow ? gapAbove(c.id, BAR, unitsPerPixel) : null));
+    const title = document.querySelector('.sig-hero h1')?.getBoundingClientRect().top;
+    const heroTop = title === undefined ? h : title + window.scrollY - HERO_GAP;
+    hero = { floor: (h / 2 - heroTop) * unitsPerPixel, room: (heroTop - BAR) * unitsPerPixel };
     uniforms.uAspect.value = w / h;
-    uniforms.uSize.value = 2.6 * dpr * Math.max(h / 900, 0.8);
+    uniforms.uSize.value = 2.6 * dpr * Math.max(h / 900, landscape ? 0.55 : 0.8);
   };
   resize();
 
@@ -194,6 +214,33 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
   const onDown = (e: PointerEvent) => {
     const [x, y] = toScreen(e);
     uniforms.uPulse.value.set(x, y, 0);
+  };
+
+  /** Where a chapter's shape stands on this screen. */
+  const place = (c: Chapter) => {
+    const index = CHAPTERS.indexOf(c);
+    if (!narrow) {
+      const side = (landscape && c.landscape?.side) || c.side;
+      const lift = landscape ? 0 : (c.lift ?? 0);
+      const size = (landscape && c.landscape?.scale) || (c.scale ?? 1);
+      const opacity = (landscape && c.landscape?.opacity) || (c.opacity ?? 1);
+      return { x: side * viewWidth * 0.23, y: lift, scale: Math.min(viewWidth / 13, 1.05) * size, opacity };
+    }
+    const spot = {
+      x: 0,
+      y: c.narrowLift ?? 2.05,
+      scale: Math.min(viewWidth / 7.6, 0.75) * (c.narrowScale ?? 1),
+      opacity: c.narrowOpacity ?? c.opacity ?? 1,
+    };
+    if (c.shape === 'brain') {
+      spot.scale = Math.max(Math.min(spot.scale, hero.room / (BRAIN.up + BRAIN.down)), 0.2);
+      spot.y = Math.max(spot.y, hero.floor + BRAIN.down * spot.scale);
+    } else if (document.getElementById(c.id)?.matches('.sig-story')) {
+      const gap = gaps[index];
+      if (gap) Object.assign(spot, fitInto(gap, halves[index], spot.y, spot.scale));
+      else spot.opacity = BEHIND;
+    }
+    return spot;
   };
 
   let progress = input.progress;
@@ -233,8 +280,6 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     // The swarm breathes with the music, and the voice strings ring louder.
     if (!still) level = mix(level, soundLevel(), 1 - Math.exp(-8 * dt));
     uniforms.uWave.value = (1 + level * 0.7) * ((a.shape === 'wave' ? 1 - t : 0) + (b.shape === 'wave' ? t : 0));
-    const opacity = (c: Chapter) => (narrow && c.narrowOpacity) || (c.opacity ?? 1);
-    uniforms.uOpacity.value = mix(opacity(a), opacity(b), t);
 
     // The ground flips at the halfway mark, so ink must flip with it.
     const near = looks[t > 0.5 ? from + 1 : from];
@@ -243,15 +288,11 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     uniforms.uAccent.value.lerp(near.accent, ease);
     uniforms.uGlow.value = mix(uniforms.uGlow.value, near.glow, ease);
 
-    const side = mix(a.side, b.side, t);
-    if (narrow) {
-      const fit = Math.min(viewWidth / 7.6, 0.75);
-      points.position.set(0, mix(a.narrowLift ?? 2.05, b.narrowLift ?? 2.05, t), 0);
-      points.scale.setScalar(fit * mix(a.narrowScale ?? 1, b.narrowScale ?? 1, t));
-    } else {
-      points.position.set(side * viewWidth * 0.23, mix(a.lift ?? 0, b.lift ?? 0, t), 0);
-      points.scale.setScalar(Math.min(viewWidth / 13, 1.05) * mix(a.scale ?? 1, b.scale ?? 1, t));
-    }
+    const here = place(a);
+    const next = place(b);
+    points.position.set(mix(here.x, next.x, t), mix(here.y, next.y, t), 0);
+    points.scale.setScalar(mix(here.scale, next.scale, t));
+    uniforms.uOpacity.value = mix(here.opacity, next.opacity, t);
 
     points.scale.multiplyScalar(1 + level * 0.12);
 

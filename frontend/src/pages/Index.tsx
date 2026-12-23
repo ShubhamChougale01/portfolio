@@ -8,10 +8,12 @@ import Contact from '../components/Contact';
 import Footer from '../components/Footer';
 import AIChatbot from '../components/AIChatbot';
 import { setSound } from '../lib/soundtrack';
+import { useThemeColor } from '../site/use-theme-color';
 import SignalIntro, { shouldShowIntro } from '../components/SignalIntro';
 
 const Index = () => {
   const contentRef = useRef<HTMLDivElement>(null);
+  useThemeColor('#020817');
   const [showIntro, setShowIntro] = useState(shouldShowIntro);
   // This version has no sound control, so the music leaves with the intro.
   const closeIntro = useCallback(() => {
