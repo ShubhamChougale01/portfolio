@@ -1,23 +1,21 @@
 import { useEffect, useRef } from 'react';
-import { Volume2, VolumeX } from 'lucide-react';
 import { MESSAGES, NAME } from './intro-lines';
 
 interface EntryProps {
-  /** The answer they gave last time, shown as the main button. */
-  preferred: boolean;
-  /** They have answered and the swarm is telling the story. */
+  /** They have entered and the swarm is telling the story. */
   playing: boolean;
   /** No swarm to spell the name, so it has to be written. */
   plain: boolean;
-  onChoose: (sound: boolean) => void;
-  onSkip: () => void;
+  onEnter: () => void;
+  /** `clicked` is false for a key or a scroll, which can't start sound. */
+  onSkip: (clicked: boolean) => void;
 }
 
 /** Scroll this far, in pixels, and we take it as "let me in". */
 const IMPATIENT = 160;
 
 /** The controls over the intro. The swarm behind draws everything else. */
-const Entry = ({ preferred, playing, plain, onChoose, onSkip }: EntryProps) => {
+const Entry = ({ playing, plain, onEnter, onSkip }: EntryProps) => {
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -34,17 +32,17 @@ const Entry = ({ preferred, playing, plain, onChoose, onSkip }: EntryProps) => {
     let scrolled = 0;
     let touchedAt = 0;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onSkip();
+      if (event.key === 'Escape') onSkip(false);
     };
     const onWheel = (event: WheelEvent) => {
       scrolled += Math.abs(event.deltaY);
-      if (scrolled > IMPATIENT) onSkip();
+      if (scrolled > IMPATIENT) onSkip(false);
     };
     const onTouchStart = (event: TouchEvent) => {
       touchedAt = event.touches[0].clientY;
     };
     const onTouchMove = (event: TouchEvent) => {
-      if (Math.abs(event.touches[0].clientY - touchedAt) > IMPATIENT / 2) onSkip();
+      if (Math.abs(event.touches[0].clientY - touchedAt) > IMPATIENT / 2) onSkip(false);
     };
     window.addEventListener('keydown', onKey);
     window.addEventListener('wheel', onWheel, { passive: true });
@@ -72,19 +70,11 @@ const Entry = ({ preferred, playing, plain, onChoose, onSkip }: EntryProps) => {
       {/* The same words the particles spell, for anyone who can't see them. */}
       <p className="sr-only">{MESSAGES.map(({ wide }) => wide.join(' ')).join(' ')}</p>
       <div className="awake-entry-choices" data-gone={playing} ref={(node) => node?.toggleAttribute('inert', playing)}>
-        {[true, false].map((sound) => (
-          <button
-            key={String(sound)}
-            type="button"
-            className={sound === preferred ? 'site-button' : 'site-button site-button-quiet'}
-            onClick={() => onChoose(sound)}
-          >
-            {sound ? <Volume2 size={19} aria-hidden="true" /> : <VolumeX size={19} aria-hidden="true" />}
-            {sound ? 'Enter with sound' : 'Enter in silence'}
-          </button>
-        ))}
+        <button type="button" className="site-button" onClick={onEnter}>
+          Enter
+        </button>
       </div>
-      <button type="button" className="awake-skip" onClick={onSkip}>
+      <button type="button" className="awake-skip" onClick={() => onSkip(true)}>
         Skip intro
       </button>
     </div>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDown, Play, Square, Volume2, VolumeX } from 'lucide-react';
 import AIChatbot from '@/components/AIChatbot';
-import { glideTone, setMood, useSound, whoosh, type Mood } from '@/lib/soundtrack';
+import { glideTone, setMood, setSound, useSound, whoosh, type Mood } from '@/lib/soundtrack';
 import LetterForm from '@/site/LetterForm';
 import ProjectSheet from '@/site/ProjectSheet';
 import WorkIndex from '@/site/WorkIndex';
@@ -33,14 +33,13 @@ const AwakeHome = () => {
   const [chapter, setChapter] = useState(0);
   const [project, setProject] = useState<Project | null>(null);
 
-  const [preferred] = useState(() => rememberedSound() ?? true);
   const [playing, setPlaying] = useState(false);
   const [question, setQuestion] = useState<number | null>(null);
   /** The swarm couldn't start, so nothing can be told in particles. */
   const [plain, setPlain] = useState(false);
-  // Without the intro to ask, only an earlier yes lets sound start by itself,
-  // and even then not before their first click.
-  const [resumeSound] = useState(() => !showIntro && rememberedSound() === true);
+  // Sound is on unless they turned it off on an earlier visit. It still waits for
+  // a click: Enter, or the first one anywhere if there was no intro.
+  const [soundWanted] = useState(() => rememberedSound() !== false);
 
   const { touring, start: startTour } = useTour(0.95); // Where the flight is over and the words have settled.
   const soundOn = useSound();
@@ -78,16 +77,19 @@ const AwakeHome = () => {
     },
     [plain]
   );
-  const choose = useCallback(
-    (sound: boolean) => {
-      setMood(BEHIND_THE_DOOR);
-      chooseAndRemember(sound);
-      glideTone(CHAPTERS[0].mood.open, TELLING);
-      leaveEntry('playing');
+  const enter = useCallback(() => {
+    setMood(BEHIND_THE_DOOR);
+    if (soundWanted) setSound(true);
+    glideTone(CHAPTERS[0].mood.open, TELLING);
+    leaveEntry('playing');
+  }, [leaveEntry, soundWanted]);
+  const skip = useCallback(
+    (clicked: boolean) => {
+      if (clicked && soundWanted) setSound(true);
+      leaveEntry('skipping');
     },
-    [leaveEntry]
+    [leaveEntry, soundWanted]
   );
-  const skip = useCallback(() => leaveEntry('skipping'), [leaveEntry]);
   const closeProject = useCallback(() => setProject(null), []);
   const openByTitle = (title: string) =>
     setProject(PROJECTS.find((p) => p.title === title) ?? null);
@@ -167,7 +169,7 @@ const AwakeHome = () => {
     heard.current = chapter;
   }, [chapter, showIntro]);
 
-  useSiteSound(true, resumeSound ? 'click' : false, 'texture');
+  useSiteSound(true, soundWanted ? 'click' : false, 'texture');
 
   const ask = (next: number | null) => {
     swarm.current.scene.question = next;
@@ -193,7 +195,7 @@ const AwakeHome = () => {
     <>
       <Cursor accent={accent} />
       {showIntro && (
-        <Entry preferred={preferred} playing={playing} plain={plain} onChoose={choose} onSkip={skip} />
+        <Entry playing={playing} plain={plain} onEnter={enter} onSkip={skip} />
       )}
 
       <div ref={contentRef} className="site sig awake" data-intro={showIntro} onFocus={followFocus}>
