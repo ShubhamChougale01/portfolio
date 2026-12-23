@@ -87,7 +87,8 @@ function run(canvas: HTMLCanvasElement, accent: { current: string }) {
     const dt = Math.min((now - last) / 1000, 0.04);
     last = now;
     const open = over === 'clickable';
-    const shown = visible && over !== 'typing';
+    // Over the vision scene the scanner is the cursor.
+    const shown = visible && over !== 'typing' && !document.documentElement.dataset.scanning;
 
     // A loose spring, so the ring overshoots a little when released.
     const target = open ? (pressed ? PRESSED_RING : RING) : 0;

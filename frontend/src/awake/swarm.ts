@@ -275,6 +275,7 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
   const points = new Points(geometry, material);
   points.frustumCulled = false;
   scene.add(points);
+  scenes.attach(points, uniforms);
 
   /** The chapter whose shapes are bound; -1 when the intro has bound its own. */
   let bound = 0;
@@ -588,6 +589,7 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     window.removeEventListener('resize', resize);
     window.removeEventListener('pointermove', onMove);
     window.removeEventListener('pointerdown', onDown);
+    scenes.dispose();
     finish.dispose();
     geometry.dispose();
     material.dispose();

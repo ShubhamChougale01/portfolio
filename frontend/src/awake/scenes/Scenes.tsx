@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Headset } from 'lucide-react';
+import { Headset, ScanLine } from 'lucide-react';
 import { TOOLS } from '@/site/content';
 import type { SceneInput, Speaker } from './stage';
 
@@ -88,9 +88,43 @@ const VoiceLayer = ({ input }: { input: SceneInput }) => {
   );
 };
 
+const VisionAction = ({ input }: { input: SceneInput }) => (
+  <button
+    type="button"
+    className="site-button site-button-quiet scene-action"
+    onClick={() => {
+      input.sweeping = true;
+    }}
+  >
+    <ScanLine size={18} aria-hidden="true" />
+    Scan for me
+  </button>
+);
+
+const VisionLayer = ({ input }: { input: SceneInput }) => {
+  const [found, setFound] = useState(false);
+  useEffect(() => {
+    input.onFound = () => setFound(true);
+    return () => {
+      input.onFound = () => undefined;
+    };
+  }, [input]);
+  return (
+    <div className="scene-layer" data-scene-layer="vision">
+      <div className="scene-scanner" data-scanner aria-hidden="true">
+        <span />
+      </div>
+      <p className="scene-note scene-note-left" role="status">
+        {found ? 'Crack found.' : 'There’s a crack hidden here. Scan the eye to find it.'}
+      </p>
+    </div>
+  );
+};
+
 /** The controls that sit beside a story's own button. */
 export const SceneActions = ({ id, input, current }: { id: string; input: SceneInput; current: boolean }) => {
   if (id === 'voice') return <VoiceAction input={input} current={current} />;
+  if (id === 'vision') return <VisionAction input={input} />;
   return null;
 };
 
@@ -98,5 +132,6 @@ export const SceneActions = ({ id, input, current }: { id: string; input: SceneI
 export const SceneLayer = ({ id, input }: { id: string; input: SceneInput }) => {
   if (id === 'agents') return <AgentsLayer input={input} />;
   if (id === 'voice') return <VoiceLayer input={input} />;
+  if (id === 'vision') return <VisionLayer input={input} />;
   return null;
 };

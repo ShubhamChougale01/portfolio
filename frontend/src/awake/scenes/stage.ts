@@ -8,6 +8,9 @@ export interface SceneInput {
   speaker: Speaker;
   /** Voice: told as the call goes quiet and as it is picked up. */
   onSpeaker: (now: Speaker | 'nobody') => void;
+  /** Vision: run the scanner along the crack. Goes back to false when it's done. */
+  sweeping: boolean;
+  onFound: () => void;
 }
 export type Speaker = 'agent' | 'person';
 
@@ -15,6 +18,8 @@ export const createSceneInput = (): SceneInput => ({
   node: null,
   speaker: 'agent',
   onSpeaker: () => undefined,
+  sweeping: false,
+  onFound: () => undefined,
 });
 
 /** Everything a scene can see in one frame. */
