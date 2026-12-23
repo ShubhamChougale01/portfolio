@@ -15,6 +15,7 @@ import {
 } from 'three';
 import { soundLevel } from '@/lib/soundtrack';
 import { CHAPTERS, type Chapter } from './chapters';
+import { createFinish } from './finish';
 import { SHAPES } from '@/signal/shapes';
 
 /**
@@ -24,6 +25,7 @@ import { SHAPES } from '@/signal/shapes';
  */
 
 const VERTEX = /* glsl */ `
+  #define FOCUS 9.3
   attribute vec4 aFrom;
   attribute vec4 aTo;
   attribute vec4 aSeed;
@@ -32,6 +34,7 @@ const VERTEX = /* glsl */ `
   uniform vec3 uPulse;
   varying float vAccent;
   varying float vAlpha;
+  varying float vSoft;
 
   void main() {
     float lag = aSeed.x * 0.45;
@@ -69,9 +72,13 @@ const VERTEX = /* glsl */ `
 
     clip.xy = screen * clip.w;
     gl_Position = clip;
-    gl_PointSize = uSize * (0.6 + aSeed.y * 0.9) * (10.0 / max(-view.z, 1.0));
+    // The lens is focused just in front of centre. Away from there, a point
+    // spreads over a larger area and thins out to match.
+    vSoft = smoothstep(0.5, 5.0, abs(-view.z - FOCUS));
+    float spread = 1.0 + vSoft * 3.2;
+    gl_PointSize = min(uSize * (0.6 + aSeed.y * 0.9) * (10.0 / max(-view.z, 1.0)) * spread, 64.0);
     vAccent = mix(aFrom.w, aTo.w, m);
-    vAlpha = (0.45 + aSeed.z * 0.55) * smoothstep(17.0, 8.0, -view.z);
+    vAlpha = (0.45 + aSeed.z * 0.55) * smoothstep(17.0, 8.0, -view.z) / pow(spread, 1.35);
   }
 `;
 
@@ -82,11 +89,12 @@ const FRAGMENT = /* glsl */ `
   uniform float uOpacity, uGlow;
   varying float vAccent;
   varying float vAlpha;
+  varying float vSoft;
 
   void main() {
     float d = length(gl_PointCoord - 0.5);
     if (d > 0.5) discard;
-    float a = smoothstep(0.5, 0.25, d) * vAlpha * uOpacity;
+    float a = smoothstep(0.5, 0.25 * (1.0 - vSoft), d) * vAlpha * uOpacity;
     gl_FragColor = vec4(mix(uInk, uAccent, vAccent) * a, a * (1.0 - uGlow));
   }
 `;
@@ -97,6 +105,19 @@ export interface SwarmInput {
   /** False while the intro still covers the page. */
   active: boolean;
 }
+
+/** Each step down is taken when frames run slow, and never taken back. */
+const QUALITY = [
+  { pixels: 1.75, share: 1, bloom: true },
+  { pixels: 1.25, share: 1, bloom: true },
+  { pixels: 1, share: 0.7, bloom: true },
+  { pixels: 1, share: 0.45, bloom: false },
+];
+/** Below about 45 frames a second counts as slow. */
+const SLOW_FRAME = 0.022;
+const TEAR_SECONDS = 0.4;
+/** Keeps a fast scroll through several sections from flickering. */
+const TEAR_GAP = 0.9;
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const TAU = Math.PI * 2;
@@ -117,6 +138,9 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
   const renderer = new WebGLRenderer({ canvas, alpha: true, powerPreference: 'high-performance' });
   const count = window.innerWidth < 768 ? 11000 : 26000;
 
+  const finish = createFinish(renderer);
+  let quality = 0;
+
   const scene = new Scene();
   const camera = new PerspectiveCamera(45, 1, 0.1, 60);
   camera.position.z = 10;
@@ -133,7 +157,6 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
   geometry.setAttribute('aSeed', new BufferAttribute(seeds, 4));
   geometry.setAttribute('aFrom', forms[0]);
   geometry.setAttribute('aTo', forms[1]);
-  geometry.setDrawRange(0, count);
 
   const uniforms = {
     uMix: { value: 0 },
@@ -169,11 +192,18 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
 
   let viewWidth = 1;
   let narrow = false;
+  /** Something other than the scroll changed, so a still page must redraw. */
+  let stale = true;
   const resize = () => {
     const { innerWidth: w, innerHeight: h } = window;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    const { pixels, share } = QUALITY[quality];
+    const dpr = Math.min(window.devicePixelRatio || 1, pixels);
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
+    finish.setSize(canvas.width, canvas.height);
+    // Every shape is shuffled, so the first part of it is a thinner whole.
+    geometry.setDrawRange(0, Math.floor(count * share));
+    stale = true;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     viewWidth = 2 * camera.position.z * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect;
@@ -202,11 +232,36 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
   let level = 0;
   let last = performance.now();
   let frame = 0;
+  let tornAt = -TEAR_GAP;
+  let showing = Math.round(progress);
+  let clock = 0;
+  let frames = 0;
+  let slowFrames = 0;
+
+  /** Judged by how many frames were slow, so one long hitch doesn't count. */
+  const watchSpeed = (seconds: number) => {
+    if (quality === QUALITY.length - 1) return;
+    frames += 1;
+    if (seconds > SLOW_FRAME) slowFrames += 1;
+    if (frames < 60) return;
+    if (slowFrames > 36) {
+      quality += 1;
+      resize();
+    }
+    frames = 0;
+    slowFrames = 0;
+  };
 
   const draw = (now: number) => {
     frame = requestAnimationFrame(draw);
-    const dt = Math.min((now - last) / 1000, 0.05);
+    const elapsed = (now - last) / 1000;
+    const dt = Math.min(elapsed, 0.05);
     last = now;
+    clock += dt;
+    // Nothing moves on a still page, so only draw when something has changed.
+    if (still && !stale && Math.round(input.progress) === progress) return;
+    stale = false;
+    if (!still && clock > 1.5) watchSpeed(elapsed);
 
     const before = progress;
     if (still) progress = Math.round(input.progress);
@@ -265,7 +320,18 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     points.rotation.y = angle + mix(points.rotation.y - angle, look.x * 0.4, turn);
     points.rotation.x = mix(points.rotation.x, -look.y * 0.28, turn);
 
-    renderer.render(scene, camera);
+    if (Math.round(progress) !== showing) {
+      showing = Math.round(progress);
+      if (!still && input.active && clock - tornAt > TEAR_GAP) tornAt = clock;
+    }
+    const torn = (clock - tornAt) / TEAR_SECONDS;
+    const glow = uniforms.uGlow.value;
+    finish.render(scene, camera, {
+      bloom: QUALITY[quality].bloom ? glow * 0.6 : 0,
+      vignette: glow * 0.55,
+      tear: torn < 1 ? (1 - torn) ** 2 : 0,
+      seed: still ? 1 : Math.floor(clock * 20) % 997,
+    });
   };
   uniforms.uInk.value.copy(looks[Math.round(progress)].ink);
   uniforms.uAccent.value.copy(looks[Math.round(progress)].accent);
@@ -282,6 +348,7 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     window.removeEventListener('resize', resize);
     window.removeEventListener('pointermove', onMove);
     window.removeEventListener('pointerdown', onDown);
+    finish.dispose();
     geometry.dispose();
     material.dispose();
     renderer.dispose();
