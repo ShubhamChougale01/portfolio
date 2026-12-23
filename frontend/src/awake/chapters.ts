@@ -37,7 +37,7 @@ export interface Chapter {
  * where it was too dark to read on near-black.
  */
 export const CHAPTERS: Chapter[] = [
-  { id: 'home', shape: 'brain', ground: '#08080b', ink: '#f4f1e8', accent: '#ff4a1c', side: 0, lift: 1.1, narrowLift: 1.05, scale: 0.86, narrowScale: 1.4, spin: 0.22, mood: { open: 1100, melody: 0.2, pulse: 0 } },
+  { id: 'home', shape: 'brain', ground: '#08080b', ink: '#f4f1e8', accent: '#ff4a1c', side: 0, lift: 1.1, narrowLift: 1.05, scale: 0.86, narrowScale: 1.4, spin: 0.22, mood: { open: 2000, melody: 0.2, pulse: 0 } },
   { id: 'agents', shape: 'network', ground: '#07070f', ink: '#f4f1e8', accent: '#9093ff', dust: '#6d71ff', spark: '#ffd21f', side: 1, spin: 0.12, mood: { open: 2400, melody: 0.5, pulse: 0.55 } },
   { id: 'voice', shape: 'wave', ground: '#0c0706', ink: '#f4f1e8', accent: '#ff6a40', dust: '#ff5427', spark: '#fff4e6', side: 0, lift: 2.1, mood: { open: 1700, melody: 0.32, pulse: 0.8 } },
   { id: 'vision', shape: 'eye', ground: '#0a0a08', ink: '#f4f1e8', accent: '#ece8dc', dust: '#ece8dc', spark: '#ff4526', side: -1, mood: { open: 1300, melody: 0.16, pulse: 0 } },

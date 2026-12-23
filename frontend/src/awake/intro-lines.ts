@@ -5,6 +5,9 @@
  */
 export const NAME = 'Shubham Chougale';
 
+/** Roughly how long the lines take to tell, in seconds; the music opens up over it. */
+export const TELLING = 8.2;
+
 interface Message {
   wide: string[];
   narrow: string[];

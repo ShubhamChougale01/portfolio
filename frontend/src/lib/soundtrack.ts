@@ -90,7 +90,7 @@ function buildRig(): Rig {
 
   const tone = ctx.createBiquadFilter();
   tone.type = 'lowpass';
-  tone.frequency.value = MUFFLED.open;
+  tone.frequency.value = mood.open;
   tone.Q.value = 0.7;
   tone.connect(master);
   tone.connect(hall);
@@ -283,9 +283,23 @@ export function startSoundOnGesture() {
   return () => controller.abort();
 }
 
+/** Drop whatever the filter was going to do, and carry on from where it is. */
+function holdTone({ ctx, tone }: Rig) {
+  const now = ctx.currentTime;
+  const { value } = tone.frequency;
+  tone.frequency.cancelScheduledValues(now);
+  tone.frequency.setValueAtTime(value, now);
+  return now;
+}
+
 export function setMood(next: Mood) {
   mood = next;
-  rig?.tone.frequency.setTargetAtTime(next.open, rig.ctx.currentTime, 0.7);
+  if (rig) rig.tone.frequency.setTargetAtTime(next.open, holdTone(rig), 0.7);
+}
+
+/** Open or close the filter slowly and evenly, over a set time. */
+export function glideTone(open: number, seconds: number) {
+  if (rig) rig.tone.frequency.exponentialRampToValueAtTime(open, holdTone(rig) + seconds);
 }
 
 /** A rush of air for big transitions. */

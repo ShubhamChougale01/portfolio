@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDown, Play, Square, Volume2, VolumeX } from 'lucide-react';
 import AIChatbot from '@/components/AIChatbot';
-import { setMood, useSound, whoosh } from '@/lib/soundtrack';
+import { glideTone, setMood, useSound, whoosh, type Mood } from '@/lib/soundtrack';
 import LetterForm from '@/site/LetterForm';
 import ProjectSheet from '@/site/ProjectSheet';
 import WorkIndex from '@/site/WorkIndex';
@@ -14,6 +14,7 @@ import Cursor from './Cursor';
 import Decode from './Decode';
 import Entry from './Entry';
 import { chooseAndRemember, rememberedSound } from './sound-choice';
+import { TELLING } from './intro-lines';
 import { readJourney } from './journey';
 import { SceneActions, SceneLayer } from './scenes/Scenes';
 import { createSceneInput } from './scenes/stage';
@@ -21,6 +22,9 @@ import type { SwarmInput } from './swarm';
 import '@/site/site.css';
 import '@/signal/signal.css';
 import './awake.css';
+
+/** Heard through a wall, until the intro lets it in. */
+const BEHIND_THE_DOOR: Mood = { open: 900, melody: 0.12, pulse: 0 };
 
 const external = { target: '_blank', rel: 'noopener noreferrer' };
 
@@ -76,7 +80,9 @@ const AwakeHome = () => {
   );
   const choose = useCallback(
     (sound: boolean) => {
+      setMood(BEHIND_THE_DOOR);
       chooseAndRemember(sound);
+      glideTone(CHAPTERS[0].mood.open, TELLING);
       leaveEntry('playing');
     },
     [leaveEntry]
