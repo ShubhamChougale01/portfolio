@@ -272,6 +272,8 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
   };
   let narrow = false;
   let tablet = false;
+  /** Too short for the shape to stand clear of the copy. */
+  let cramped = false;
   /** The gap the brain has to fit in, in world units: its floor and its height. */
   let hero = { floor: -4, room: 8 };
   /** Something other than the scroll changed, so a still page must redraw. */
@@ -292,6 +294,7 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     setLetters();
     narrow = w < 900;
     tablet = narrow && w >= 600;
+    cramped = narrow && h < 720;
     const unitsPerPixel = viewWidth / w;
     const heroTop = input.heroTop();
     hero = {
@@ -364,6 +367,7 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
           opacity: c.opacity ?? 1,
           stretch: 1,
         };
+    if (cramped && c.shape !== 'brain') spot.opacity = Math.min(spot.opacity, 0.22);
     if (c.shape === 'brain') {
       spot.scale = Math.max(Math.min(spot.scale, hero.room / (BRAIN.up + BRAIN.down)), 0.2);
       spot.y = Math.max(spot.y, hero.floor + BRAIN.down * spot.scale);
