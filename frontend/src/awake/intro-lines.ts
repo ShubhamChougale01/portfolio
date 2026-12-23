@@ -6,7 +6,7 @@
 export const NAME = 'Shubham Chougale';
 
 /** Roughly how long the lines take to tell, in seconds; the music opens up over it. */
-export const TELLING = 8.2;
+export const TELLING = 9;
 
 interface Message {
   wide: string[];
@@ -16,7 +16,10 @@ interface Message {
 export const NAME_ROWS: Message = { wide: [NAME], narrow: ['Shubham', 'Chougale'] };
 
 export const MESSAGES: Message[] = [
-  { wide: ['I build AI agents', 'that do real work.'], narrow: ['I build', 'AI agents', 'that do', 'real work.'] },
-  { wide: ['100+ automations a day', 'for one client.'], narrow: ['100+', 'automations', 'a day for', 'one client.'] },
-  { wide: ['I can build yours.'], narrow: ['I can', 'build yours.'] },
+  { wide: ['What do you keep', 'doing by hand?'], narrow: ['What do', 'you keep', 'doing', 'by hand?'] },
+  {
+    wide: ['I automated a client’s work.', 'It runs 100+ times a day.'],
+    narrow: ['I automated', 'a client’s work.', 'It runs 100+', 'times a day.'],
+  },
+  { wide: ['Let’s build yours.'], narrow: ['Let’s', 'build yours.'] },
 ];

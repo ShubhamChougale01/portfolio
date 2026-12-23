@@ -182,7 +182,7 @@ const BAR = 56;
 /** How far the brain reaches above and below its centre, with room to tilt. */
 const BRAIN = { up: 2.25, down: 2.75 };
 /** Seconds for the intro's lettering to change, and to be read. */
-const INTRO = { change: 1.2, read: 1.5, brain: 1.7, hurry: 0.3 };
+const INTRO = { change: 1.2, read: 1.8, brain: 1.7, hurry: 0.3 };
 /** Where the intro's lettering stands, clear of the buttons below. */
 const LETTERS_AT = new Vector3(0, 0.75, 0);
 /** Seconds for particles to write a headline, hold it, and let it go. */
@@ -311,7 +311,8 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     renderer.setSize(w, h, false);
     finish.setSize(canvas.width, canvas.height);
     // Every shape is shuffled, so the first part of it is a thinner whole.
-    geometry.setDrawRange(0, Math.floor(count * share));
+    // Lettering needs them all to stay legible.
+    geometry.setDrawRange(0, input.intro ? count : Math.floor(count * share));
     stale = true;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -461,6 +462,7 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
         uniforms.uSweep.value = 0;
         bound = -1;
         letters = [];
+        resize();
       } else if (hurrying || held > INTRO.read) {
         line += 1;
         changed = 0;
@@ -574,8 +576,9 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
       // Shapes meant to be read face-on unwind to the nearest full turn.
       if (spin < 0.04 && !held) angle = mix(angle, Math.round(angle / TAU) * TAU, 1 - Math.exp(-5 * dt));
     }
-    // Things to point at mustn't slide away from the pointer.
-    const lean = 1 - presence('agents') * 0.8;
+    // Things to point at mustn't slide away from the pointer, and words to read
+    // should stay square to the reader.
+    const lean = (1 - presence('agents') * 0.8) * (1 - spelling * 0.88);
     const turn = still || held ? 0 : 1 - Math.exp(-5 * dt);
     points.rotation.y = angle + mix(points.rotation.y - angle, look.x * 0.4 * lean, turn);
     points.rotation.x = mix(points.rotation.x, -look.y * 0.28 * lean, turn);
