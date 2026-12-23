@@ -16,6 +16,8 @@ import {
 import { soundLevel } from '@/lib/soundtrack';
 import { CHAPTERS, type Chapter } from './chapters';
 import { createFinish } from './finish';
+import { MESSAGES, NAME_ROWS } from './intro-lines';
+import { spell } from './lettering';
 import { SHAPES } from '@/signal/shapes';
 
 /**
@@ -29,7 +31,7 @@ const VERTEX = /* glsl */ `
   attribute vec4 aFrom;
   attribute vec4 aTo;
   attribute vec4 aSeed;
-  uniform float uMix, uTime, uArrive, uWave, uSpeed, uAspect, uSize, uPointerOn, uFly;
+  uniform float uMix, uTime, uArrive, uWave, uSpeed, uAspect, uSize, uPointerOn, uFly, uSweep;
   uniform vec2 uPointer;
   uniform vec3 uPulse;
   varying float vAccent;
@@ -43,6 +45,9 @@ const VERTEX = /* glsl */ `
     float flies = step(0.3, fract(aSeed.x * 13.7)) * uFly;
     float lag = aSeed.x * mix(0.45, 0.15, flies);
     float m = smoothstep(lag, lag + mix(0.55, 0.85, flies), uMix);
+    // Lettering lets go from left to right.
+    float along = clamp(aFrom.x / uSweep + 0.5, 0.0, 1.0) * 0.6 + aSeed.x * 0.1;
+    if (uSweep > 0.0) m = smoothstep(along, along + 0.3, uMix);
     float arriving = step(0.5, m);
     float gone = (0.5 - abs(m - 0.5)) * 2.0;
     vec3 p = mix(aFrom.xyz, aTo.xyz, mix(m, arriving, flies));
@@ -111,8 +116,13 @@ const FRAGMENT = /* glsl */ `
 export interface SwarmInput {
   /** Fractional chapter: 2.5 is halfway between the third and fourth. */
   progress: number;
-  /** False while the intro still covers the page. */
-  active: boolean;
+  /** Null once the intro is over, or when there isn't one. */
+  intro: {
+    /** Waiting on the name, telling the story, or cutting it short. */
+    phase: 'waiting' | 'playing' | 'skipping';
+    /** The brain has started to form, so the page can appear around it. */
+    onReveal: () => void;
+  } | null;
   /** Where the hero's words begin, in pixels down the page. The brain stays above. */
   heroTop: () => number;
 }
@@ -131,6 +141,11 @@ const HERO_GAP = 14;
 const BAR = 56;
 /** How far the brain reaches above and below its centre, with room to tilt. */
 const BRAIN = { up: 2.25, down: 2.75 };
+/** Seconds for the intro's lettering to change, and to be read. */
+const INTRO = { change: 1.2, read: 1.5, brain: 1.7, hurry: 0.3 };
+/** Where the intro's lettering stands, clear of the buttons below. */
+const LETTERS_AT = new Vector3(0, 0.75, 0);
+const FULL_SIZE = new Vector3(1, 1, 1);
 const TEAR_SECONDS = 0.4;
 /** Keeps a fast scroll through several sections from flickering. */
 const TEAR_GAP = 0.9;
@@ -179,6 +194,8 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     uTime: { value: 0 },
     uArrive: { value: still ? 1 : 0 },
     uFly: { value: still ? 0 : 1 },
+    /** Width of the lettering being dissolved, or 0 when it isn't lettering. */
+    uSweep: { value: 0 },
     uWave: { value: 0 },
     uSpeed: { value: 0 },
     uAspect: { value: 1 },
@@ -207,7 +224,22 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
   points.frustumCulled = false;
   scene.add(points);
 
+  /** The chapter whose shapes are bound; -1 when the intro has bound its own. */
+  let bound = 0;
   let viewWidth = 1;
+  let lettersWidth = 0;
+  /** The name, then each message. */
+  let letters: BufferAttribute[] = [];
+  let revealed = false;
+  const letteringWidth = () => Math.min(viewWidth * 0.84, 10.5);
+  const setLetters = () => {
+    if (!input.intro || revealed || lettersWidth === viewWidth) return;
+    lettersWidth = viewWidth;
+    letters = [NAME_ROWS, ...MESSAGES].map(
+      (rows) => new BufferAttribute(spell(viewWidth < 6.5 ? rows.narrow : rows.wide, count, letteringWidth(), 3.4), 4)
+    );
+    bound = -1;
+  };
   let narrow = false;
   let tablet = false;
   /** The gap the brain has to fit in, in world units: its floor and its height. */
@@ -227,6 +259,7 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     viewWidth = 2 * camera.position.z * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect;
+    setLetters();
     narrow = w < 900;
     tablet = narrow && w >= 600;
     const unitsPerPixel = viewWidth / w;
@@ -254,7 +287,10 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
   };
 
   let progress = input.progress;
-  let bound = 0;
+  /** The lettering on show, how far it has changed into the next, and how long that has stood. */
+  let line = 0;
+  let changed = 0;
+  let held = 0;
   let angle = 0;
   let level = 0;
   let last = performance.now();
@@ -304,6 +340,57 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     return spot;
   };
 
+  /**
+   * Name, messages, brain: the same particles all the way through. Returns how
+   * much of the picture is still lettering, 1 down to 0.
+   */
+  const playIntro = (intro: NonNullable<SwarmInput['intro']>, dt: number) => {
+    const hurrying = intro.phase === 'skipping';
+    // The name has to have gathered before it can come apart.
+    const started = hurrying || (intro.phase === 'playing' && uniforms.uArrive.value >= 1);
+    // Skipping finishes any change already under way, then goes to the brain.
+    if (hurrying && changed === 0) {
+      letters = [letters[line]];
+      line = 0;
+      bound = -1;
+    }
+    const last = line === letters.length - 1;
+    if (started) {
+      const seconds = last ? INTRO.brain : hurrying ? INTRO.hurry : INTRO.change;
+      changed = Math.min(changed + dt / seconds, 1);
+    }
+
+    if (bound !== -2 - line) {
+      geometry.setAttribute('aFrom', letters[line]);
+      geometry.setAttribute('aTo', last ? forms[0] : letters[line + 1]);
+      bound = -2 - line;
+    }
+    uniforms.uMix.value = changed;
+    uniforms.uFly.value = 0;
+    uniforms.uSweep.value = letteringWidth();
+    const spelling = last ? 1 - changed * changed * (3 - 2 * changed) : 1;
+
+    if (last && started && !revealed) {
+      revealed = true;
+      intro.onReveal();
+    }
+    if (changed === 1) {
+      held += dt;
+      if (last) {
+        input.intro = null;
+        uniforms.uFly.value = 1;
+        uniforms.uSweep.value = 0;
+        bound = -1;
+        letters = [];
+      } else if (hurrying || held > INTRO.read) {
+        line += 1;
+        changed = 0;
+        held = 0;
+      }
+    }
+    return spelling;
+  };
+
   const draw = (now: number) => {
     frame = requestAnimationFrame(draw);
     const elapsed = (now - last) / 1000;
@@ -321,19 +408,20 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     if (!still) {
       uniforms.uTime.value += dt;
       uniforms.uPulse.value.z += dt;
-      if (input.active) uniforms.uArrive.value = Math.min(uniforms.uArrive.value + dt / 1.9, 1);
+      uniforms.uArrive.value = Math.min(uniforms.uArrive.value + dt / 1.9, 1);
       const speed = dt > 0 ? Math.min(Math.abs(progress - before) / dt, 2) : 0;
       uniforms.uSpeed.value = mix(uniforms.uSpeed.value, speed * 0.35, 0.1);
     }
 
     const from = Math.min(Math.floor(progress), CHAPTERS.length - 2);
     const t = progress - from;
-    if (from !== bound) {
+    if (!input.intro && from !== bound) {
       geometry.setAttribute('aFrom', forms[from]);
       geometry.setAttribute('aTo', forms[from + 1]);
       bound = from;
     }
     uniforms.uMix.value = t;
+    const spelling = input.intro ? playIntro(input.intro, dt) : 0;
 
     const a = CHAPTERS[from];
     const b = CHAPTERS[from + 1];
@@ -353,10 +441,14 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     points.position.set(mix(here.x, next.x, t), mix(here.y, next.y, t), 0);
     points.scale.setScalar(mix(here.scale, next.scale, t) * (1 + level * 0.12));
     points.scale.y *= mix(here.stretch, next.stretch, t);
+    if (spelling > 0) {
+      points.position.lerp(LETTERS_AT, spelling);
+      points.scale.lerp(FULL_SIZE, spelling);
+    }
 
     const spin = mix(a.spin ?? 0, b.spin ?? 0, t);
     if (!still) {
-      angle += spin * dt;
+      angle = spelling > 0 ? 0 : angle + spin * dt;
       // Shapes meant to be read face-on unwind to the nearest full turn.
       if (spin < 0.04) angle = mix(angle, Math.round(angle / TAU) * TAU, 1 - Math.exp(-5 * dt));
     }
@@ -366,7 +458,7 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
 
     if (Math.round(progress) !== showing) {
       showing = Math.round(progress);
-      if (!still && input.active && clock - tornAt > TEAR_GAP) tornAt = clock;
+      if (!still && !input.intro && clock - tornAt > TEAR_GAP) tornAt = clock;
     }
     const torn = (clock - tornAt) / TEAR_SECONDS;
     const glow = uniforms.uGlow.value;

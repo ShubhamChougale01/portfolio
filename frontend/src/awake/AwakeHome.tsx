@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDown, Play, Square, Volume2, VolumeX } from 'lucide-react';
 import AIChatbot from '@/components/AIChatbot';
-import SignalIntro, { shouldShowIntro } from '@/components/SignalIntro';
 import { setMood, useSound, whoosh } from '@/lib/soundtrack';
 import LetterForm from '@/site/LetterForm';
 import ProjectSheet from '@/site/ProjectSheet';
 import WorkIndex from '@/site/WorkIndex';
 import { LINKS, PATH, PROJECTS, STORIES, TOOLS, type Project } from '@/site/content';
+import { markSeen, shouldShowIntro } from '@/site/intro-seen';
 import { useSiteSound } from '@/site/use-site-sound';
 import { useTour } from '@/site/use-tour';
 import { CHAPTERS } from './chapters';
 import Cursor from './Cursor';
+import Entry from './Entry';
 import { chooseAndRemember, rememberedSound } from './sound-choice';
 import { readJourney } from './journey';
 import type { SwarmInput } from './swarm';
@@ -25,10 +26,10 @@ const AwakeHome = () => {
   const [chapter, setChapter] = useState(0);
   const [project, setProject] = useState<Project | null>(null);
 
-  const [choice] = useState(() => ({
-    preferred: rememberedSound() ?? true,
-    onChoose: chooseAndRemember,
-  }));
+  const [preferred] = useState(() => rememberedSound() ?? true);
+  const [playing, setPlaying] = useState(false);
+  /** The swarm couldn't start, so nothing can be told in particles. */
+  const [plain, setPlain] = useState(false);
   // Without the intro to ask, only an earlier yes lets sound start by itself,
   // and even then not before their first click.
   const [resumeSound] = useState(() => !showIntro && rememberedSound() === true);
@@ -40,18 +41,40 @@ const AwakeHome = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const swarm = useRef<SwarmInput>({
     progress: 0,
-    active: !showIntro,
+    intro: showIntro
+      ? {
+          phase: 'waiting',
+          onReveal: () => {
+            markSeen();
+            setShowIntro(false);
+          },
+        }
+      : null,
     heroTop: () => {
       const top = document.querySelector('.sig-hero h1')?.getBoundingClientRect().top;
       return top === undefined ? window.innerHeight : top + window.scrollY;
     },
   });
 
-  const release = useCallback(() => {
-    swarm.current.active = true;
-    setMood(CHAPTERS[0].mood);
-  }, []);
-  const closeIntro = useCallback(() => setShowIntro(false), []);
+  /** The swarm runs the intro and says when to show the page. Without it, show the page now. */
+  const leaveEntry = useCallback(
+    (phase: 'playing' | 'skipping') => {
+      const { intro } = swarm.current;
+      if (!intro) return;
+      intro.phase = phase;
+      setPlaying(true);
+      if (plain) intro.onReveal();
+    },
+    [plain]
+  );
+  const choose = useCallback(
+    (sound: boolean) => {
+      chooseAndRemember(sound);
+      leaveEntry('playing');
+    },
+    [leaveEntry]
+  );
+  const skip = useCallback(() => leaveEntry('skipping'), [leaveEntry]);
   const closeProject = useCallback(() => setProject(null), []);
   const openByTitle = (title: string) =>
     setProject(PROJECTS.find((p) => p.title === title) ?? null);
@@ -101,7 +124,10 @@ const AwakeHome = () => {
         if (cancelled || !canvasRef.current) return;
         dispose = createSwarm(canvasRef.current, swarm.current, still);
       })
-      .catch((error) => console.warn('Running without the particle swarm.', error));
+      .catch((error) => {
+        console.warn('Running without the particle swarm.', error);
+        if (!cancelled) setPlain(true);
+      });
     return () => {
       cancelled = true;
       dispose?.();
@@ -111,7 +137,7 @@ const AwakeHome = () => {
   // Music: muffled behind the intro, then arranged for whichever chapter is showing.
   const heard = useRef(chapter);
   useEffect(() => {
-    if (showIntro && !swarm.current.active) return;
+    if (showIntro) return;
     setMood(CHAPTERS[chapter].mood);
     if (heard.current !== chapter) whoosh(0.6);
     heard.current = chapter;
@@ -137,9 +163,11 @@ const AwakeHome = () => {
   return (
     <>
       <Cursor accent={accent} />
-      {showIntro && <SignalIntro tone="black" choice={choice} onEnter={release} onDone={closeIntro} />}
+      {showIntro && (
+        <Entry preferred={preferred} playing={playing} plain={plain} onChoose={choose} onSkip={skip} />
+      )}
 
-      <div ref={contentRef} className="site sig awake" onFocus={followFocus}>
+      <div ref={contentRef} className="site sig awake" data-intro={showIntro} onFocus={followFocus}>
         <canvas ref={canvasRef} className="sig-canvas" aria-hidden="true" />
 
         <header className="sig-bar" data-home={chapter === 0}>

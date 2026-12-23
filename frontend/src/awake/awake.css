@@ -14,6 +14,16 @@
   .awake .sig-path > :is(h2, ol) { max-width: 58%; }
 }
 
+/* Intro. The page waits, invisible, around the swarm it shares. */
+.awake > :is(main, header, .site-chat) { transition: opacity 1.2s ease 0.35s; }
+.awake[data-intro='true'] > :is(main, header, .site-chat) { opacity: 0; transition: none; }
+.awake-entry { position: fixed; z-index: 100; inset: 0; outline: none; color: #f4f1e8; --ink: #f4f1e8; --ground: #08080b; font-size: 17px; }
+.awake-entry-name { position: absolute; inset: 34% 20px auto; text-align: center; font: 900 clamp(38px, 8vw, 110px) / 1 'Anybody', 'Arial Black', sans-serif; font-stretch: 78%; }
+.awake-entry-choices { position: absolute; inset: 60% 20px auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; transition: opacity 0.4s; }
+.awake-entry-choices[data-gone='true'] { opacity: 0; }
+.awake-skip { position: absolute; bottom: 28px; left: 50%; translate: -50%; min-height: 44px; padding: 0 20px; text-decoration: underline; text-underline-offset: 5px; }
+.awake-entry button:focus-visible { outline: 2px solid #f4f1e8; outline-offset: 4px; }
+
 /* Stories overlap by a screen plus --flight, which keeps both pinned while the
    camera passes between them. journey.ts reads the same distances. */
 .awake { --flight: 75svh; }
