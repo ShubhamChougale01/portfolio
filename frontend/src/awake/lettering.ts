@@ -70,3 +70,42 @@ export function spell(rows: string[], count: number, width: number, height: numb
   }
   return out;
 }
+
+/**
+ * Where a heading's ink is, so particles can write it exactly there. One
+ * particle in `every` writes. For each: x and y in pixels from the heading's
+ * corner, how far along it is (0..1), and 1 if it writes at all.
+ */
+export function trace(heading: HTMLElement, count: number, every: number) {
+  const box = heading.getBoundingClientRect();
+  const points = new Float32Array(count * 4);
+  const ctx = sheet(box.width + 8, box.height + 24);
+  const text = heading.firstChild;
+  if (!ctx || !(text instanceof Text)) return points;
+
+  const size = parseFloat(getComputedStyle(heading).fontSize);
+  ctx.font = font(size);
+  ctx.textBaseline = 'alphabetic';
+  const range = document.createRange();
+  // Word by word, so it follows the browser's own line breaks and spacing.
+  for (const { 0: word, index } of text.data.matchAll(/\S+/g)) {
+    range.setStart(text, index);
+    range.setEnd(text, index + word.length);
+    const at = range.getBoundingClientRect();
+    const ink = ctx.measureText(word);
+    const tall = ink.fontBoundingBoxAscent + ink.fontBoundingBoxDescent;
+    ctx.save();
+    ctx.translate(at.left - box.left, at.top - box.top + (ink.fontBoundingBoxAscent / tall) * at.height);
+    ctx.scale(at.width / ink.width, 1);
+    ctx.fillText(word, 0, 0);
+    ctx.restore();
+  }
+
+  const spots = inked(ctx);
+  if (spots.length === 0) return points;
+  for (let i = 0, n = 0; i < count; i += every, n++) {
+    const [x, y] = spots[n % spots.length];
+    points.set([x + Math.random(), y + Math.random(), x / box.width, 1], i * 4);
+  }
+  return points;
+}

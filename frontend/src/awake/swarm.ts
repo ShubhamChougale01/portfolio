@@ -17,7 +17,7 @@ import { soundLevel } from '@/lib/soundtrack';
 import { CHAPTERS, type Chapter } from './chapters';
 import { createFinish } from './finish';
 import { MESSAGES, NAME_ROWS } from './intro-lines';
-import { spell } from './lettering';
+import { spell, trace } from './lettering';
 import { SHAPES } from '@/signal/shapes';
 
 /**
@@ -31,12 +31,15 @@ const VERTEX = /* glsl */ `
   attribute vec4 aFrom;
   attribute vec4 aTo;
   attribute vec4 aSeed;
+  attribute vec4 aWord;
   uniform float uMix, uTime, uArrive, uWave, uSpeed, uAspect, uSize, uPointerOn, uFly, uSweep;
-  uniform vec2 uPointer;
+  uniform vec2 uPointer, uWordAt, uView;
+  uniform float uWordIn, uWordOut;
   uniform vec3 uPulse;
   varying float vAccent;
   varying float vAlpha;
   varying float vSoft;
+  varying float vWord;
 
   void main() {
     // Most particles fly: the old shape swells past the camera and the new one
@@ -71,9 +74,18 @@ const VERTEX = /* glsl */ `
     // Aim for the middle of the shape on the way in, wherever it stands.
     view.xy -= (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xy * gone * flies * (1.0 - arriving);
     view.z += gone * gone * mix(3.0 * uFly, 13.0 * (1.0 - 2.0 * arriving), flies);
+    // Some leave the shape to write the headline, then drift back.
+    float writes = aWord.w *
+      smoothstep(aWord.z * 0.5, aWord.z * 0.5 + 0.5, uWordIn) *
+      (1.0 - smoothstep(aWord.z * 0.4, aWord.z * 0.4 + 0.6, uWordOut));
+    view.z = mix(view.z, -10.0, writes);
+    vWord = writes;
+
     vec4 clip = projectionMatrix * view;
-    vec2 screen = clip.xy / clip.w;
     vec2 square = vec2(uAspect, 1.0);
+    vec2 spot = (uWordAt + aWord.xy) / uView * 2.0 - 1.0;
+    vec2 screen = mix(clip.xy / clip.w, vec2(spot.x, -spot.y), writes);
+    screen += dir.xy * sin(writes * 3.14159) * 0.12 / square;
 
     vec2 away = (screen - uPointer) * square;
     float near = length(away) + 0.0001;
@@ -91,25 +103,29 @@ const VERTEX = /* glsl */ `
     vSoft = smoothstep(0.5, 5.0, abs(-view.z - FOCUS));
     float spread = 1.0 + vSoft * 3.2;
     gl_PointSize = min(uSize * (0.6 + aSeed.y * 0.9) * (10.0 / max(-view.z, 1.0)) * spread, 64.0);
+    gl_PointSize = mix(gl_PointSize, uSize * (0.75 + aSeed.y * 0.3), writes);
     vAccent = mix(aFrom.w, aTo.w, m);
     vAlpha = (0.45 + aSeed.z * 0.55) * smoothstep(17.0, 8.0, -view.z) * smoothstep(0.5, 3.5, -view.z) / pow(spread, 1.35);
+    vAlpha = mix(vAlpha, 0.95, writes);
+    vSoft *= 1.0 - writes;
   }
 `;
 
 // Premultiplied output: uGlow slides the blend from normal (dark ink on a bright
 // ground) to additive (light on black) without switching blend modes.
 const FRAGMENT = /* glsl */ `
-  uniform vec3 uInk, uAccent;
+  uniform vec3 uInk, uAccent, uText;
   uniform float uOpacity, uGlow;
   varying float vAccent;
   varying float vAlpha;
   varying float vSoft;
+  varying float vWord;
 
   void main() {
     float d = length(gl_PointCoord - 0.5);
     if (d > 0.5) discard;
     float a = smoothstep(0.5, 0.25 * (1.0 - vSoft), d) * vAlpha * uOpacity;
-    gl_FragColor = vec4(mix(uInk, uAccent, vAccent) * a, a * (1.0 - uGlow));
+    gl_FragColor = vec4(mix(mix(uInk, uAccent, vAccent), uText, vWord) * a, a * (1.0 - uGlow));
   }
 `;
 
@@ -123,6 +139,8 @@ export interface SwarmInput {
     /** The brain has started to form, so the page can appear around it. */
     onReveal: () => void;
   } | null;
+  /** A heading waiting to be written. Cleared once it has been. */
+  headline: HTMLElement | null;
   /** Where the hero's words begin, in pixels down the page. The brain stays above. */
   heroTop: () => number;
 }
@@ -145,6 +163,10 @@ const BRAIN = { up: 2.25, down: 2.75 };
 const INTRO = { change: 1.2, read: 1.5, brain: 1.7, hurry: 0.3 };
 /** Where the intro's lettering stands, clear of the buttons below. */
 const LETTERS_AT = new Vector3(0, 0.75, 0);
+/** Seconds for particles to write a headline, hold it, and let it go. */
+const HEADLINE = { write: 0.95, hold: 0.25, leave: 0.9 };
+/** One particle in this many writes. */
+const WRITERS = 3;
 const FULL_SIZE = new Vector3(1, 1, 1);
 const TEAR_SECONDS = 0.4;
 /** Keeps a fast scroll through several sections from flickering. */
@@ -180,12 +202,15 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
   const looks = CHAPTERS.map((c) => ({
     ink: raw(c.dust ?? c.ink),
     accent: raw(c.spark ?? c.accent),
+    text: raw(c.ink),
     glow: isDark(c.ground) * 0.75,
   }));
 
   const geometry = new BufferGeometry();
   const seeds = new Float32Array(count * 4).map(() => Math.random());
   geometry.setAttribute('aSeed', new BufferAttribute(seeds, 4));
+  const word = new BufferAttribute(new Float32Array(count * 4), 4);
+  geometry.setAttribute('aWord', word);
   geometry.setAttribute('aFrom', forms[0]);
   geometry.setAttribute('aTo', forms[1]);
 
@@ -203,6 +228,11 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     uPointer: { value: new Vector2(9, 9) },
     uPointerOn: { value: still ? 0 : 1 },
     uPulse: { value: new Vector3(0, 0, 99) },
+    uWordAt: { value: new Vector2() },
+    uView: { value: new Vector2(1, 1) },
+    uWordIn: { value: 0 },
+    uWordOut: { value: 0 },
+    uText: { value: new Color() },
     uInk: { value: new Color() },
     uAccent: { value: new Color() },
     uOpacity: { value: 1 },
@@ -269,6 +299,7 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
       room: (heroTop - HERO_GAP - BAR) * unitsPerPixel,
     };
     uniforms.uAspect.value = w / h;
+    uniforms.uView.value.set(w, h);
     uniforms.uSize.value = 2.6 * dpr * Math.max(h / 900, 0.8);
   };
   resize();
@@ -391,6 +422,36 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     return spelling;
   };
 
+  let writing: HTMLElement | null = null;
+  let written = 0;
+  /** Particles write it, then the real words take over as they let go. */
+  const writeHeadline = (dt: number) => {
+    if (input.headline !== writing) {
+      // Scrolled on before it was finished: don't leave the words missing.
+      if (writing) writing.dataset.written = 'true';
+      writing = input.headline;
+      written = 0;
+      if (writing) {
+        word.array.set(trace(writing, count, WRITERS));
+        word.needsUpdate = true;
+      }
+    }
+    if (!writing) return;
+    written += dt;
+    const { left, top } = writing.getBoundingClientRect();
+    uniforms.uWordAt.value.set(left, top);
+    const leaving = written - HEADLINE.write - HEADLINE.hold;
+    uniforms.uWordIn.value = Math.min(written / HEADLINE.write, 1);
+    uniforms.uWordOut.value = Math.min(Math.max(leaving / HEADLINE.leave, 0), 1);
+    if (leaving > 0) writing.dataset.written = 'true';
+    if (leaving > HEADLINE.leave) {
+      input.headline = null;
+      writing = null;
+      uniforms.uWordIn.value = 0;
+      uniforms.uWordOut.value = 0;
+    }
+  };
+
   const draw = (now: number) => {
     frame = requestAnimationFrame(draw);
     const elapsed = (now - last) / 1000;
@@ -433,6 +494,8 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
 
     // The ground flips at the halfway mark, so ink must flip with it.
     const near = looks[t > 0.5 ? from + 1 : from];
+    uniforms.uText.value.copy(near.text);
+    if (!still) writeHeadline(dt);
     const ease = still ? 1 : 1 - Math.exp(-9 * dt);
     uniforms.uInk.value.lerp(near.ink, ease);
     uniforms.uAccent.value.lerp(near.accent, ease);

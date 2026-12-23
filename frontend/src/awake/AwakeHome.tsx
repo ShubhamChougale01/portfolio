@@ -11,6 +11,7 @@ import { useSiteSound } from '@/site/use-site-sound';
 import { useTour } from '@/site/use-tour';
 import { CHAPTERS } from './chapters';
 import Cursor from './Cursor';
+import Decode from './Decode';
 import Entry from './Entry';
 import { chooseAndRemember, rememberedSound } from './sound-choice';
 import { readJourney } from './journey';
@@ -50,6 +51,7 @@ const AwakeHome = () => {
           },
         }
       : null,
+    headline: null,
     heroTop: () => {
       const top = document.querySelector('.sig-hero h1')?.getBoundingClientRect().top;
       return top === undefined ? window.innerHeight : top + window.scrollY;
@@ -99,6 +101,12 @@ const AwakeHome = () => {
       copies.forEach((copy, i) => {
         copy.style.opacity = shown[i] < 1 ? shown[i].toFixed(3) : '';
         copy.toggleAttribute('data-away', shown[i] < 0.5);
+        // The first time each headline is properly in view, the swarm writes it.
+        const heading = copy.querySelector('h2');
+        if (heading && !heading.dataset.written && contentRef.current?.dataset.swarm && shown[i] > 0.5) {
+          const { bottom } = heading.getBoundingClientRect();
+          if (bottom > 0 && bottom < window.innerHeight * 0.95) swarm.current.headline = heading;
+        }
       });
     };
     update();
@@ -123,6 +131,9 @@ const AwakeHome = () => {
       .then(([{ createSwarm }]) => {
         if (cancelled || !canvasRef.current) return;
         dispose = createSwarm(canvasRef.current, swarm.current, still);
+        // From here headlines stay hidden until written, so only with a swarm to write them.
+        if (!still && contentRef.current) contentRef.current.dataset.swarm = 'on';
+        window.dispatchEvent(new Event('resize'));
       })
       .catch((error) => {
         console.warn('Running without the particle swarm.', error);
@@ -229,7 +240,7 @@ const AwakeHome = () => {
                     {story.facts.map((fact) => (
                       <div key={fact.label}>
                         <dd>{fact.value}</dd>
-                        <dt>{fact.label}</dt>
+                        <dt><Decode text={fact.label} /></dt>
                       </div>
                     ))}
                   </dl>
@@ -251,7 +262,7 @@ const AwakeHome = () => {
             <ol>
               {PATH.map((step) => (
                 <li key={step.when}>
-                  <span>{step.when}</span>
+                  <span><Decode text={step.when} /></span>
                   <h3>{step.title}</h3>
                   <p>{step.body}</p>
                 </li>

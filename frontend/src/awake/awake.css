@@ -37,3 +37,10 @@
   .awake .sig-story, .awake .sig-story + .sig-story, .awake .sig-story + .sig-story:has(+ .sig-work) { height: auto; margin-top: 0; scroll-margin-top: 0; }
   :root:has(.awake) { scroll-behavior: auto; }
 }
+
+/* Headlines wait for the swarm to write them. Faded, never removed, so they can
+   always be read aloud, found and selected. */
+.awake .sig-story h2 { transition: opacity 0.6s ease; }
+.awake[data-swarm='on'] .sig-story h2:not([data-written]) { opacity: 0; }
+.awake-decode { position: relative; }
+.awake-decode > [aria-hidden] { position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: none; user-select: none; }
