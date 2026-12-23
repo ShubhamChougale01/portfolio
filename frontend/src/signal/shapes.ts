@@ -4,7 +4,7 @@
  * highlight. World units: the camera sees roughly 8.3 units of height.
  */
 
-type Vec3 = [number, number, number];
+export type Vec3 = [number, number, number];
 type Shape = (count: number) => Float32Array;
 
 const TAU = Math.PI * 2;
@@ -12,26 +12,26 @@ const rand = (min = 0, max = 1) => min + Math.random() * (max - min);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const pick = <T,>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)];
 
-function build(count: number, point: (i: number) => [number, number, number, number]) {
+export function build(count: number, point: (i: number) => [number, number, number, number]) {
   const out = new Float32Array(count * 4);
   for (let i = 0; i < count; i++) out.set(point(i), i * 4);
   return out;
 }
 
-function onSphere(radius: number, center: Vec3 = [0, 0, 0]): Vec3 {
+export function onSphere(radius: number, center: Vec3 = [0, 0, 0]): Vec3 {
   const z = rand(-1, 1);
   const a = rand(0, TAU);
   const r = Math.sqrt(1 - z * z) * radius;
   return [center[0] + r * Math.cos(a), center[1] + r * Math.sin(a), center[2] + z * radius];
 }
 
-function onLine(a: Vec3, b: Vec3, jitter: number): Vec3 {
+export function onLine(a: Vec3, b: Vec3, jitter: number): Vec3 {
   const t = Math.random();
   return [0, 1, 2].map((k) => lerp(a[k], b[k], t) + rand(-jitter, jitter)) as Vec3;
 }
 
 /** Evenly spread directions, so satellites never bunch up. */
-function fibonacci(n: number, radius: number): Vec3[] {
+export function fibonacci(n: number, radius: number): Vec3[] {
   return Array.from({ length: n }, (_, i) => {
     const y = 1 - (2 * (i + 0.5)) / n;
     const r = Math.sqrt(1 - y * y);
@@ -69,8 +69,11 @@ const brain: Shape = (count) =>
     }
   });
 
+/** Where the network's outer nodes sit. */
+export const NETWORK_NODES = fibonacci(10, 2.7);
+
 const network: Shape = (count) => {
-  const satellites = fibonacci(10, 2.7);
+  const satellites = NETWORK_NODES;
   return build(count, () => {
     const roll = Math.random();
     if (roll < 0.28) return [...onSphere(0.8 * Math.cbrt(rand(0.6, 1))), 0];
