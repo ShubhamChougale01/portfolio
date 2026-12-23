@@ -167,7 +167,7 @@ export interface SwarmInput {
   heroTop: () => number;
 }
 
-/** Each step down is taken when frames run slow, and never taken back. */
+/** Steps down, one at a time, when frames run slow. */
 const QUALITY = [
   { pixels: 1.75, share: 1, bloom: true },
   { pixels: 1.25, share: 1, bloom: true },
@@ -361,18 +361,36 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
   let frames = 0;
   let slowFrames = 0;
 
-  /** Judged by how many frames were slow, so one long hitch doesn't count. */
+  let watching = true;
+  let windowTime = 0;
+  let paceAtFull = 0;
+  /**
+   * Judged by how many frames were slow, so one long hitch doesn't count. If the
+   * lowest quality is no faster than the full one, the browser is holding the
+   * frame rate down itself, as laptops do on battery, so give the quality back.
+   */
   const watchSpeed = (seconds: number) => {
-    if (quality === QUALITY.length - 1) return;
+    if (!watching) return;
     frames += 1;
+    windowTime += seconds;
     if (seconds > SLOW_FRAME) slowFrames += 1;
     if (frames < 60) return;
-    if (slowFrames > 36) {
+    const pace = windowTime / frames;
+    const slow = slowFrames > 36;
+    if (quality === 0) paceAtFull = pace;
+    if (quality === QUALITY.length - 1) {
+      watching = false;
+      if (pace > paceAtFull * 0.9) {
+        quality = 0;
+        resize();
+      }
+    } else if (slow) {
       quality += 1;
       resize();
     }
     frames = 0;
     slowFrames = 0;
+    windowTime = 0;
   };
 
   /** Where a chapter's shape stands on this screen. */
