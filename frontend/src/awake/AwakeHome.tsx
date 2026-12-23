@@ -37,7 +37,14 @@ const AwakeHome = () => {
 
   const contentRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const swarm = useRef<SwarmInput>({ progress: 0, active: !showIntro });
+  const swarm = useRef<SwarmInput>({
+    progress: 0,
+    active: !showIntro,
+    heroTop: () => {
+      const top = document.querySelector('.sig-hero h1')?.getBoundingClientRect().top;
+      return top === undefined ? window.innerHeight : top + window.scrollY;
+    },
+  });
 
   const release = useCallback(() => {
     swarm.current.active = true;

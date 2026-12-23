@@ -104,6 +104,8 @@ export interface SwarmInput {
   progress: number;
   /** False while the intro still covers the page. */
   active: boolean;
+  /** Where the hero's words begin, in pixels down the page. The brain stays above. */
+  heroTop: () => number;
 }
 
 /** Each step down is taken when frames run slow, and never taken back. */
@@ -115,6 +117,11 @@ const QUALITY = [
 ];
 /** Below about 45 frames a second counts as slow. */
 const SLOW_FRAME = 0.022;
+/** Pixels kept clear above the name, and for the menu bar. */
+const HERO_GAP = 14;
+const BAR = 56;
+/** How far the brain reaches above and below its centre, with room to tilt. */
+const BRAIN = { up: 2.25, down: 2.75 };
 const TEAR_SECONDS = 0.4;
 /** Keeps a fast scroll through several sections from flickering. */
 const TEAR_GAP = 0.9;
@@ -192,6 +199,9 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
 
   let viewWidth = 1;
   let narrow = false;
+  let tablet = false;
+  /** The gap the brain has to fit in, in world units: its floor and its height. */
+  let hero = { floor: -4, room: 8 };
   /** Something other than the scroll changed, so a still page must redraw. */
   let stale = true;
   const resize = () => {
@@ -208,6 +218,13 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     camera.updateProjectionMatrix();
     viewWidth = 2 * camera.position.z * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect;
     narrow = w < 900;
+    tablet = narrow && w >= 600;
+    const unitsPerPixel = viewWidth / w;
+    const heroTop = input.heroTop();
+    hero = {
+      floor: (h / 2 - heroTop + HERO_GAP) * unitsPerPixel,
+      room: (heroTop - HERO_GAP - BAR) * unitsPerPixel,
+    };
     uniforms.uAspect.value = w / h;
     uniforms.uSize.value = 2.6 * dpr * Math.max(h / 900, 0.8);
   };
@@ -252,6 +269,29 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     slowFrames = 0;
   };
 
+  /** Where a chapter's shape stands on this screen. */
+  const place = (c: Chapter) => {
+    const beside = tablet ? c.tablet : undefined;
+    const spot = narrow
+      ? {
+          x: (beside?.side ?? 0) * viewWidth,
+          y: c.narrowLift ?? 2.05,
+          scale: Math.min(viewWidth / 7.6, 0.75) * (c.narrowScale ?? 1),
+          opacity: beside?.opacity ?? c.narrowOpacity ?? c.opacity ?? 1,
+        }
+      : {
+          x: c.side * viewWidth * 0.23,
+          y: c.lift ?? 0,
+          scale: Math.min(viewWidth / 13, 1.05) * (c.scale ?? 1),
+          opacity: c.opacity ?? 1,
+        };
+    if (c.shape === 'brain') {
+      spot.scale = Math.max(Math.min(spot.scale, hero.room / (BRAIN.up + BRAIN.down)), 0.2);
+      spot.y = Math.max(spot.y, hero.floor + BRAIN.down * spot.scale);
+    }
+    return spot;
+  };
+
   const draw = (now: number) => {
     frame = requestAnimationFrame(draw);
     const elapsed = (now - last) / 1000;
@@ -288,8 +328,8 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     // The swarm breathes with the music, and the voice strings ring louder.
     if (!still) level = mix(level, soundLevel(), 1 - Math.exp(-8 * dt));
     uniforms.uWave.value = (1 + level * 0.7) * ((a.shape === 'wave' ? 1 - t : 0) + (b.shape === 'wave' ? t : 0));
-    const opacity = (c: Chapter) => (narrow && c.narrowOpacity) || (c.opacity ?? 1);
-    uniforms.uOpacity.value = mix(opacity(a), opacity(b), t);
+    const [here, next] = [place(a), place(b)];
+    uniforms.uOpacity.value = mix(here.opacity, next.opacity, t);
 
     // The ground flips at the halfway mark, so ink must flip with it.
     const near = looks[t > 0.5 ? from + 1 : from];
@@ -298,17 +338,8 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     uniforms.uAccent.value.lerp(near.accent, ease);
     uniforms.uGlow.value = mix(uniforms.uGlow.value, near.glow, ease);
 
-    const side = mix(a.side, b.side, t);
-    if (narrow) {
-      const fit = Math.min(viewWidth / 7.6, 0.75);
-      points.position.set(0, mix(a.narrowLift ?? 2.05, b.narrowLift ?? 2.05, t), 0);
-      points.scale.setScalar(fit * mix(a.narrowScale ?? 1, b.narrowScale ?? 1, t));
-    } else {
-      points.position.set(side * viewWidth * 0.23, mix(a.lift ?? 0, b.lift ?? 0, t), 0);
-      points.scale.setScalar(Math.min(viewWidth / 13, 1.05) * mix(a.scale ?? 1, b.scale ?? 1, t));
-    }
-
-    points.scale.multiplyScalar(1 + level * 0.12);
+    points.position.set(mix(here.x, next.x, t), mix(here.y, next.y, t), 0);
+    points.scale.setScalar(mix(here.scale, next.scale, t) * (1 + level * 0.12));
 
     const spin = mix(a.spin ?? 0, b.spin ?? 0, t);
     if (!still) {
