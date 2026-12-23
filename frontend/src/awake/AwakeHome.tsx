@@ -10,6 +10,7 @@ import { LINKS, PATH, PROJECTS, STORIES, TOOLS, type Project } from '@/site/cont
 import { useSiteSound } from '@/site/use-site-sound';
 import { useTour } from '@/site/use-tour';
 import { CHAPTERS } from './chapters';
+import Cursor from './Cursor';
 import type { SwarmInput } from './swarm';
 import '@/site/site.css';
 import '@/signal/signal.css';
@@ -113,6 +114,7 @@ const AwakeHome = () => {
 
   return (
     <>
+      <Cursor accent={accent} />
       {showIntro && <SignalIntro onEnter={release} onDone={closeIntro} />}
 
       <div ref={contentRef} className="site sig awake">
