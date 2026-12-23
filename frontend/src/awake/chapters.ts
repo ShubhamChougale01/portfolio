@@ -5,8 +5,14 @@ export interface Chapter {
   id: string;
   shape: ShapeName;
   ground: string;
+  /** Text. */
   ink: string;
+  /** Buttons, figures and the cursor. */
   accent: string;
+  /** Most of the particles. Defaults to `ink`. */
+  dust?: string;
+  /** The highlighted particles. Defaults to `accent`. */
+  spark?: string;
   /** Where the swarm sits on wide screens: -1 left, 0 centre, 1 right. */
   side: -1 | 0 | 1;
   /** Raise the swarm, in world units, when the copy sits beneath it. */
@@ -23,13 +29,17 @@ export interface Chapter {
   mood: Mood;
 }
 
-/** One entry per <section>, in page order. */
+/**
+ * One entry per <section>, in page order. The story sections take the colour
+ * Signal used as their background and give it to the particles instead, lightened
+ * where it was too dark to read on near-black.
+ */
 export const CHAPTERS: Chapter[] = [
   { id: 'home', shape: 'brain', ground: '#08080b', ink: '#f4f1e8', accent: '#ff4a1c', side: 0, lift: 1.1, narrowLift: 1.05, scale: 0.86, narrowScale: 1.4, spin: 0.22, mood: { open: 1100, melody: 0.2, pulse: 0 } },
-  { id: 'agents', shape: 'network', ground: '#1f22e0', ink: '#ffffff', accent: '#ffd21f', side: 1, spin: 0.22, mood: { open: 2400, melody: 0.5, pulse: 0.55 } },
-  { id: 'voice', shape: 'wave', ground: '#ff5427', ink: '#140603', accent: '#fff4e6', side: 0, lift: 2.1, mood: { open: 1700, melody: 0.32, pulse: 0.8 } },
-  { id: 'vision', shape: 'eye', ground: '#ece8dc', ink: '#121110', accent: '#d92a0b', side: -1, mood: { open: 1300, melody: 0.16, pulse: 0 } },
-  { id: 'knowledge', shape: 'graph', ground: '#c8b6ff', ink: '#160a36', accent: '#d4146a', side: 1, spin: 0.14, mood: { open: 2800, melody: 0.6, pulse: 0.3 } },
+  { id: 'agents', shape: 'network', ground: '#07070f', ink: '#f4f1e8', accent: '#9093ff', dust: '#6d71ff', spark: '#ffd21f', side: 1, spin: 0.22, mood: { open: 2400, melody: 0.5, pulse: 0.55 } },
+  { id: 'voice', shape: 'wave', ground: '#0c0706', ink: '#f4f1e8', accent: '#ff6a40', dust: '#ff5427', spark: '#fff4e6', side: 0, lift: 2.1, mood: { open: 1700, melody: 0.32, pulse: 0.8 } },
+  { id: 'vision', shape: 'eye', ground: '#0a0a08', ink: '#f4f1e8', accent: '#ece8dc', dust: '#ece8dc', spark: '#ff4526', side: -1, mood: { open: 1300, melody: 0.16, pulse: 0 } },
+  { id: 'knowledge', shape: 'graph', ground: '#0a0810', ink: '#f4f1e8', accent: '#c8b6ff', dust: '#c8b6ff', spark: '#ff4f9a', side: 1, spin: 0.14, mood: { open: 2800, melody: 0.6, pulse: 0.3 } },
   { id: 'work', shape: 'galaxy', ground: '#08080b', ink: '#f4f1e8', accent: '#ff4a1c', side: 0, spin: 0.05, opacity: 0.32, mood: { open: 1900, melody: 0.36, pulse: 0.65 } },
   { id: 'path', shape: 'helix', ground: '#ffd21f', ink: '#141002', accent: '#1f22e0', side: 1, spin: 0.35, narrowOpacity: 0.16, mood: { open: 3400, melody: 0.62, pulse: 0.9 } },
   { id: 'contact', shape: 'greeting', ground: '#08080b', ink: '#f4f1e8', accent: '#ff4a1c', side: -1, narrowOpacity: 0.2, mood: { open: 1000, melody: 0.24, pulse: 0 } },

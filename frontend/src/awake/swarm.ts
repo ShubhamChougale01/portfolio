@@ -123,8 +123,8 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
 
   const forms = CHAPTERS.map((c) => new BufferAttribute(SHAPES[c.shape](count), 4));
   const looks = CHAPTERS.map((c) => ({
-    ink: raw(c.ink),
-    accent: raw(c.accent),
+    ink: raw(c.dust ?? c.ink),
+    accent: raw(c.spark ?? c.accent),
     glow: isDark(c.ground) * 0.75,
   }));
 

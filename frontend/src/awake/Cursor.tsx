@@ -194,6 +194,7 @@ function run(canvas: HTMLCanvasElement, accent: { current: string }) {
   return () => {
     controller.abort();
     cancelAnimationFrame(frame);
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
     document.documentElement.classList.remove(HIDE_SYSTEM);
   };
 }

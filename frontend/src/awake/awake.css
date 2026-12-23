@@ -1,5 +1,9 @@
 /* Profile 4 starts from Signal's styles (signal.css) and changes only what differs. */
 
+/* The story sections carry their colour in the figures and buttons. */
+.awake .sig-story dd { color: var(--accent-ink); }
+.awake .sig-story .site-button { background: var(--accent-ink); }
+
 /* Cursor. The class goes on <html> only while Cursor.tsx is drawing one. */
 .awake-cursor, .awake-cursor * { cursor: none !important; }
 .awake-cursor :is(textarea, input:not([type='button'], [type='submit'], [type='checkbox'], [type='radio']), [contenteditable='true']) { cursor: text !important; }
