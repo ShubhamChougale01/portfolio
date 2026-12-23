@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDown, Play, Square, Volume2, VolumeX } from 'lucide-react';
 import AIChatbot from '@/components/AIChatbot';
 import SignalIntro, { shouldShowIntro } from '@/components/SignalIntro';
-import { chooseSound, setMood, useSound, whoosh } from '@/lib/soundtrack';
+import { setMood, useSound, whoosh } from '@/lib/soundtrack';
 import LetterForm from '@/site/LetterForm';
 import ProjectSheet from '@/site/ProjectSheet';
 import WorkIndex from '@/site/WorkIndex';
@@ -11,6 +11,7 @@ import { useSiteSound } from '@/site/use-site-sound';
 import { useTour } from '@/site/use-tour';
 import { CHAPTERS } from './chapters';
 import Cursor from './Cursor';
+import { chooseAndRemember, rememberedSound } from './sound-choice';
 import type { SwarmInput } from './swarm';
 import '@/site/site.css';
 import '@/signal/signal.css';
@@ -31,6 +32,14 @@ const AwakeHome = () => {
   const [showIntro, setShowIntro] = useState(shouldShowIntro);
   const [chapter, setChapter] = useState(0);
   const [project, setProject] = useState<Project | null>(null);
+
+  const [choice] = useState(() => ({
+    preferred: rememberedSound() ?? true,
+    onChoose: chooseAndRemember,
+  }));
+  // Without the intro to ask, only an earlier yes lets sound start by itself,
+  // and even then not before their first click.
+  const [resumeSound] = useState(() => !showIntro && rememberedSound() === true);
 
   const { touring, start: startTour } = useTour(0.4); // Mid-pin, where the swarm has finished forming.
   const soundOn = useSound();
@@ -109,7 +118,7 @@ const AwakeHome = () => {
     heard.current = chapter;
   }, [chapter, showIntro]);
 
-  useSiteSound();
+  useSiteSound(true, resumeSound);
 
   const { ground, ink, accent } = CHAPTERS[chapter];
   useEffect(() => {
@@ -122,7 +131,7 @@ const AwakeHome = () => {
   return (
     <>
       <Cursor accent={accent} />
-      {showIntro && <SignalIntro onEnter={release} onDone={closeIntro} />}
+      {showIntro && <SignalIntro tone="black" choice={choice} onEnter={release} onDone={closeIntro} />}
 
       <div ref={contentRef} className="site sig awake">
         <canvas ref={canvasRef} className="sig-canvas" aria-hidden="true" />
@@ -150,7 +159,7 @@ const AwakeHome = () => {
               aria-label="Sound"
               aria-pressed={soundOn}
               title={soundOn ? 'Turn sound off' : 'Turn sound on'}
-              onClick={() => chooseSound(!soundOn)}
+              onClick={() => chooseAndRemember(!soundOn)}
             >
               {soundOn ? <Volume2 size={20} aria-hidden="true" /> : <VolumeX size={20} aria-hidden="true" />}
             </button>

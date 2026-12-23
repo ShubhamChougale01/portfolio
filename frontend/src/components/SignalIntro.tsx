@@ -9,8 +9,9 @@ import { chooseSound, setSound, soundDeclined, useSound, whoosh } from '@/lib/so
 
 const WORD = 'shubham';
 const TONES = {
-  night: { ground: '#030712', colors: ['#e8ecff', '#8fb4ff', '#b79bff', '#7fe3f2'] },
-  blueprint: { ground: '#1546c8', colors: ['#ffffff', '#ffffff', '#dbe6ff', '#a9c4ff'] },
+  night: { ground: '#030712', colors: ['#e8ecff', '#8fb4ff', '#b79bff', '#7fe3f2'], glow: 'rgba(79,140,255,0.10)' },
+  black: { ground: '#08080b', colors: ['#f4f1e8', '#f4f1e8', '#d8d2c4', '#ff6a40'], glow: 'rgba(244,241,232,0.05)' },
+  blueprint: { ground: '#1546c8', colors: ['#ffffff', '#ffffff', '#dbe6ff', '#a9c4ff'], glow: 'rgba(79,140,255,0.10)' },
 };
 const EXIT_MS = 1000;
 /** The sound pop-up waits until the name has formed. */
@@ -110,10 +111,15 @@ interface SignalIntroProps {
   onEnter?: () => void;
   /** Matches the page it opens on to. */
   tone?: keyof typeof TONES;
+  /**
+   * Replaces "Enter" and the sound pop-up with one button for each answer.
+   * `preferred` is the one they chose last time.
+   */
+  choice?: { preferred: boolean; onChoose: (sound: boolean) => void };
 }
 
-const SignalIntro = ({ onDone, onEnter, tone = 'night' }: SignalIntroProps) => {
-  const { ground, colors } = TONES[tone];
+const SignalIntro = ({ onDone, onEnter, tone = 'night', choice }: SignalIntroProps) => {
+  const { ground, colors, glow } = TONES[tone];
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const leavingRef = useRef(false);
@@ -285,13 +291,15 @@ const SignalIntro = ({ onDone, onEnter, tone = 'night' }: SignalIntroProps) => {
       aria-label="Welcome to Shubham Chougale's portfolio"
       tabIndex={-1}
       onClick={() => {
+        // With two answers on offer, a click elsewhere isn't one of them.
+        if (choice) return;
         // A click is the first moment a browser lets us play anything.
         if (!soundDeclined()) setSound(true);
         enter();
       }}
-      className={`fixed inset-0 z-[100] cursor-pointer outline-none transition-opacity ease-in ${
+      className={`fixed inset-0 z-[100] outline-none transition-opacity ease-in ${
         leaving ? 'opacity-0 pointer-events-none' : ''
-      }`}
+      } ${choice ? '' : 'cursor-pointer'}`}
       style={{ transitionDuration: `${EXIT_MS}ms`, backgroundColor: ground }}
     >
       <div
@@ -299,7 +307,7 @@ const SignalIntro = ({ onDone, onEnter, tone = 'night' }: SignalIntroProps) => {
         className="absolute inset-0"
         style={{
           background:
-            'radial-gradient(640px circle at 50% 34%, rgba(79,140,255,0.10), transparent 65%)',
+            `radial-gradient(640px circle at 50% 34%, ${glow}, transparent 65%)`,
         }}
       />
       <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />
@@ -315,13 +323,36 @@ const SignalIntro = ({ onDone, onEnter, tone = 'night' }: SignalIntroProps) => {
             _
           </span>
         </p>
-        {/* No handler of its own: the click bubbles to the root, which enters. */}
-        <button
-          type="button"
-          className="signal-glitch rounded px-6 py-3 text-lg font-medium text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/60"
-        >
-          Enter
-        </button>
+        {choice ? (
+          <div className="flex flex-col gap-3 sm:flex-row" data-sound>
+            {[true, false].map((sound) => (
+              <button
+                key={String(sound)}
+                type="button"
+                onClick={() => {
+                  choice.onChoose(sound);
+                  enter();
+                }}
+                className={`inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full px-7 text-[17px] font-semibold transition-transform duration-200 hover:scale-105 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white ${
+                  sound === choice.preferred
+                    ? 'bg-[#f4f1e8] text-[#08080b]'
+                    : 'text-[#f4f1e8] ring-2 ring-inset ring-[#f4f1e8]'
+                }`}
+              >
+                {sound ? <Volume2 size={19} aria-hidden="true" /> : <VolumeX size={19} aria-hidden="true" />}
+                {sound ? 'Enter with sound' : 'Enter in silence'}
+              </button>
+            ))}
+          </div>
+        ) : (
+          // No handler of its own: the click bubbles to the root, which enters.
+          <button
+            type="button"
+            className="signal-glitch rounded px-6 py-3 text-lg font-medium text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/60"
+          >
+            Enter
+          </button>
+        )}
       </div>
 
       {/* Clicks in here are about sound, so they must not also enter the site. */}
@@ -334,7 +365,7 @@ const SignalIntro = ({ onDone, onEnter, tone = 'night' }: SignalIntroProps) => {
           leaving ? 'opacity-0' : ''
         }`}
       >
-        {ask === 'asking' && (
+        {!choice && ask === 'asking' && (
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3 rounded-2xl border border-white/15 bg-[#0d1424] p-3 pl-5 shadow-2xl duration-500 animate-in fade-in slide-in-from-bottom-6">
             <p className="flex items-center gap-3 text-[15px] text-white">
               <Volume2 size={18} aria-hidden="true" />

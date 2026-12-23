@@ -3,11 +3,12 @@ import { hoverNote, playMovement, setSound, startSoundOnGesture, thump } from '@
 
 /**
  * Sound for everything the visitor does inside `.site`, starting at their first
- * click. `movement` adds notes for moving the cursor and scrolling.
+ * click. `movement` adds notes for moving the cursor and scrolling. `autoStart`
+ * false leaves starting to the page's own sound controls.
  */
-export function useSiteSound(movement = true) {
+export function useSiteSound(movement = true, autoStart = true) {
   useEffect(() => {
-    const stopWaiting = startSoundOnGesture();
+    const stopWaiting = autoStart ? startSoundOnGesture() : undefined;
     let last: Element | null = null;
     const onOver = (event: PointerEvent) => {
       const target = (event.target as Element).closest('.site a, .site button');
@@ -47,12 +48,12 @@ export function useSiteSound(movement = true) {
     document.addEventListener('pointerover', onOver);
     document.addEventListener('pointerdown', onDown);
     return () => {
-      stopWaiting();
+      stopWaiting?.();
       document.removeEventListener('pointermove', onMove);
       window.removeEventListener('scroll', onScroll);
       document.removeEventListener('pointerover', onOver);
       document.removeEventListener('pointerdown', onDown);
       setSound(false);
     };
-  }, [movement]);
+  }, [movement, autoStart]);
 }
