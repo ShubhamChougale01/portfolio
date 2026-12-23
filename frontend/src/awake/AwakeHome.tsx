@@ -31,6 +31,7 @@ const AwakeHome = () => {
 
   const [preferred] = useState(() => rememberedSound() ?? true);
   const [playing, setPlaying] = useState(false);
+  const [question, setQuestion] = useState<number | null>(null);
   /** The swarm couldn't start, so nothing can be told in particles. */
   const [plain, setPlain] = useState(false);
   // Without the intro to ask, only an earlier yes lets sound start by itself,
@@ -161,6 +162,11 @@ const AwakeHome = () => {
 
   useSiteSound(true, resumeSound);
 
+  const ask = (next: number | null) => {
+    swarm.current.scene.question = next;
+    setQuestion(next);
+  };
+
   /** Tabbing to words that have faded should bring their story back. */
   const followFocus = (event: React.FocusEvent) => {
     if (event.target.matches(':focus-visible') && event.target.closest('[data-away]')) {
@@ -253,11 +259,17 @@ const AwakeHome = () => {
                     <button type="button" className="site-button" onClick={() => openByTitle(story.project)}>
                       {story.cta}
                     </button>
-                    <SceneActions id={story.id} input={swarm.current.scene} current={CHAPTERS[chapter].id === story.id} />
+                    <SceneActions
+                      id={story.id}
+                      input={swarm.current.scene}
+                      current={CHAPTERS[chapter].id === story.id}
+                      question={question}
+                      onAsk={ask}
+                    />
                   </div>
                 </div>
               </div>
-              <SceneLayer id={story.id} input={swarm.current.scene} />
+              <SceneLayer id={story.id} input={swarm.current.scene} question={question} />
             </section>
           ))}
 

@@ -11,6 +11,8 @@ export interface SceneInput {
   /** Vision: run the scanner along the crack. Goes back to false when it's done. */
   sweeping: boolean;
   onFound: () => void;
+  /** Knowledge: which sample question is being answered. */
+  question: number | null;
 }
 export type Speaker = 'agent' | 'person';
 
@@ -20,6 +22,7 @@ export const createSceneInput = (): SceneInput => ({
   onSpeaker: () => undefined,
   sweeping: false,
   onFound: () => undefined,
+  question: null,
 });
 
 /** Everything a scene can see in one frame. */

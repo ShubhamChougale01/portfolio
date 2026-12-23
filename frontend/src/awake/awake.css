@@ -78,3 +78,14 @@
 .scene-scanner span { position: absolute; inset: 6px 6px auto; height: 2px; background: currentColor; box-shadow: 0 0 12px currentColor; animation: scene-scan 1.3s ease-in-out infinite alternate; }
 @keyframes scene-scan { to { transform: translateY(102px); } }
 @media (max-width: 899px) { .scene-note-left { right: 50%; } }
+
+.scene-questions { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; margin-top: 10px; }
+.scene-questions button { min-height: 44px; padding: 0 16px; border: 1.5px solid var(--accent-ink); border-radius: 999px; font-size: 16px; font-weight: 600; }
+.scene-questions button[aria-pressed='true'] { background: var(--accent-ink); color: var(--ground); }
+.scene-stop { position: absolute; left: 0; top: 0; }
+.scene-stop span { display: block; translate: -50% -46px; padding: 5px 12px; border-radius: 999px; background: #f4f1e8; color: #0a0810; font-size: 15px; font-weight: 700; white-space: nowrap; opacity: 0; transition: opacity 0.25s; }
+.scene-stop[data-on='true'] span { opacity: 1; }
+@media (max-width: 899px) {
+  .scene-questions { gap: 6px; margin-top: 2px; }
+  .scene-questions button { padding: 0 12px; font-size: 15px; }
+}

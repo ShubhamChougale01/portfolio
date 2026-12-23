@@ -19,6 +19,7 @@ import { createFinish } from './finish';
 import { MESSAGES, NAME_ROWS } from './intro-lines';
 import { spell, trace } from './lettering';
 import { createScenes } from './scenes';
+import { companyGraph } from './scenes/graph';
 import { PATH_LIGHT, PATH_UNIFORMS } from './scenes/path';
 import type { SceneInput, Stage } from './scenes/stage';
 import { VOICE_HUMAN, VOICE_UNIFORMS } from './scenes/voice';
@@ -46,6 +47,7 @@ const VERTEX = /* glsl */ `
   varying float vWord;
   varying float vLit;
   varying float vHuman;
+  uniform float uDim;
   ${PATH_UNIFORMS}
   ${PATH_LIGHT}
   ${VOICE_UNIFORMS}
@@ -120,7 +122,7 @@ const VERTEX = /* glsl */ `
     vAccent = mix(aFrom.w, aTo.w, m);
     vAlpha = (0.45 + aSeed.z * 0.55) * smoothstep(17.0, 8.0, -view.z) * smoothstep(0.5, 3.5, -view.z) / pow(spread, 1.35);
     gl_PointSize *= 1.0 + vLit * 0.7;
-    vAlpha = mix(vAlpha, 1.0, vLit);
+    vAlpha = mix(vAlpha * (1.0 - uDim * 0.72), 1.0, vLit);
     vAlpha = mix(vAlpha, 0.95, writes);
     vSoft *= 1.0 - writes;
   }
@@ -218,7 +220,7 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
   const camera = new PerspectiveCamera(45, 1, 0.1, 60);
   camera.position.z = 10;
 
-  const forms = CHAPTERS.map((c) => new BufferAttribute(SHAPES[c.shape](count), 4));
+  const forms = CHAPTERS.map((c) => new BufferAttribute((c.shape === 'graph' ? companyGraph : SHAPES[c.shape])(count), 4));
   const looks = CHAPTERS.map((c) => ({
     ink: raw(c.dust ?? c.ink),
     accent: raw(c.spark ?? c.accent),
@@ -542,7 +544,7 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
       points.scale.lerp(FULL_SIZE, spelling);
     }
 
-    const held = scenes.held();
+    const held = scenes.held({ presence });
     const spin = held ? 0.0401 : mix(a.spin ?? 0, b.spin ?? 0, t);
     // A held shape shouldn't scatter from the pointer that's holding it.
     if (!still) uniforms.uPointerOn.value = mix(uniforms.uPointerOn.value, held ? 0.15 : 1, ease);

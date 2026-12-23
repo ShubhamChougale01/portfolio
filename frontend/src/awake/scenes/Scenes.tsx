@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Headset, ScanLine } from 'lucide-react';
 import { TOOLS } from '@/site/content';
+import { QUESTIONS } from './questions';
 import type { SceneInput, Speaker } from './stage';
 
 /** One for each node of the network, from the site's own list. */
@@ -121,17 +122,53 @@ const VisionLayer = ({ input }: { input: SceneInput }) => {
   );
 };
 
+const KnowledgeAction = ({ question, onAsk }: AskProps) => (
+  <div className="scene-questions scene-action" role="group" aria-label="Sample questions">
+    {QUESTIONS.map(({ ask }, i) => (
+      <button key={ask} type="button" aria-pressed={question === i} onClick={() => onAsk(question === i ? null : i)}>
+        {ask}
+      </button>
+    ))}
+  </div>
+);
+
+const KnowledgeLayer = ({ question }: { question: number | null }) => {
+  const asked = question === null ? null : QUESTIONS[question];
+  return (
+    <div className="scene-layer" data-scene-layer="knowledge">
+      <div aria-hidden="true">
+        {asked?.stops.map((stop, i) => (
+          <span key={`${asked.ask}${i}`} className="scene-stop" data-stop>
+            <span>{stop}</span>
+          </span>
+        ))}
+      </div>
+      <p className="scene-note">Illustration only, not real company data.</p>
+      <p className="sr-only" role="status">
+        {asked && `Example route: ${asked.stops.join(', then ')}.`}
+      </p>
+    </div>
+  );
+};
+
+interface AskProps {
+  question: number | null;
+  onAsk: (question: number | null) => void;
+}
+
 /** The controls that sit beside a story's own button. */
-export const SceneActions = ({ id, input, current }: { id: string; input: SceneInput; current: boolean }) => {
+export const SceneActions = ({ id, input, current, ...asking }: { id: string; input: SceneInput; current: boolean } & AskProps) => {
   if (id === 'voice') return <VoiceAction input={input} current={current} />;
   if (id === 'vision') return <VisionAction input={input} />;
+  if (id === 'knowledge') return <KnowledgeAction {...asking} />;
   return null;
 };
 
 /** What sits over the swarm in a story, positioned by it. */
-export const SceneLayer = ({ id, input }: { id: string; input: SceneInput }) => {
+export const SceneLayer = ({ id, input, question }: { id: string; input: SceneInput; question: number | null }) => {
   if (id === 'agents') return <AgentsLayer input={input} />;
   if (id === 'voice') return <VoiceLayer input={input} />;
   if (id === 'vision') return <VisionLayer input={input} />;
+  if (id === 'knowledge') return <KnowledgeLayer question={question} />;
   return null;
 };

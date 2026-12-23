@@ -24,7 +24,7 @@ export const PATH_LIGHT = /* glsl */ `
       lit = max(lit, close * mix(passing, passed, uPathStay));
     }
     // Whatever the pulse set out from stays lit behind it.
-    lit = max(lit, 0.7 * (1.0 - smoothstep(0.34, 0.46, length(p - uPath[0]))));
+    lit = max(lit, step(0.001, uPathHead) * 0.7 * (1.0 - smoothstep(0.34, 0.46, length(p - uPath[0]))));
     return lit * uPathOn;
   }
 `;
