@@ -12,7 +12,7 @@
  *
  * The original portfolio is separate from these and stays at /v1.
  */
-const MAIN: Profile = 1;
+const MAIN: Profile = 4;
 
 export type Profile = 1 | 2 | 3 | 4;
 
