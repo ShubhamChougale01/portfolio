@@ -4,9 +4,18 @@ import { Vector3, type Camera, type Object3D } from 'three';
 export interface SceneInput {
   /** Agents: the node being pointed at, tapped or focused. */
   node: number | null;
+  /** Voice: who should be talking. */
+  speaker: Speaker;
+  /** Voice: told as the call goes quiet and as it is picked up. */
+  onSpeaker: (now: Speaker | 'nobody') => void;
 }
+export type Speaker = 'agent' | 'person';
 
-export const createSceneInput = (): SceneInput => ({ node: null });
+export const createSceneInput = (): SceneInput => ({
+  node: null,
+  speaker: 'agent',
+  onSpeaker: () => undefined,
+});
 
 /** Everything a scene can see in one frame. */
 export interface Stage {

@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Headset } from 'lucide-react';
 import { TOOLS } from '@/site/content';
-import type { SceneInput } from './stage';
+import type { SceneInput, Speaker } from './stage';
 
 /** One for each node of the network, from the site's own list. */
 const NODE_TOOLS = TOOLS.flat().slice(0, 10);
@@ -38,8 +39,64 @@ const AgentsLayer = ({ input }: { input: SceneInput }) => {
   );
 };
 
+/** Seconds into the story before the call hands itself over, the first time. */
+const HANDOVER_AFTER = 4;
+
+const NOW_SPEAKING = { agent: 'AI agent speaking', nobody: 'The AI agent goes quiet', person: 'A person takes the call' };
+
+const VoiceAction = ({ input, current }: { input: SceneInput; current: boolean }) => {
+  const [speaker, setSpeaker] = useState<Speaker>('agent');
+  const [untouched, setUntouched] = useState(true);
+  const say = (next: Speaker) => {
+    input.speaker = next;
+    setSpeaker(next);
+    setUntouched(false);
+  };
+  // It plays by itself once, so nobody has to find the button to see it.
+  useEffect(() => {
+    if (!current || !untouched || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setTimeout(() => {
+      input.speaker = 'person';
+      setSpeaker('person');
+      setUntouched(false);
+    }, HANDOVER_AFTER * 1000);
+    return () => window.clearTimeout(timer);
+  }, [current, untouched, input]);
+
+  return (
+    <button type="button" className="site-button site-button-quiet scene-action" onClick={() => say(speaker === 'agent' ? 'person' : 'agent')}>
+      <Headset size={18} aria-hidden="true" />
+      {speaker === 'agent' ? 'Hand over the call' : 'Back to the AI agent'}
+    </button>
+  );
+};
+
+const VoiceLayer = ({ input }: { input: SceneInput }) => {
+  const [now, setNow] = useState<Speaker | 'nobody'>('agent');
+  useEffect(() => {
+    input.onSpeaker = setNow;
+    return () => {
+      input.onSpeaker = () => undefined;
+    };
+  }, [input]);
+  return (
+    <div className="scene-layer" data-scene-layer="voice">
+      <p className="scene-note scene-speaker" data-now={now} role="status">
+        {NOW_SPEAKING[now]}
+      </p>
+    </div>
+  );
+};
+
+/** The controls that sit beside a story's own button. */
+export const SceneActions = ({ id, input, current }: { id: string; input: SceneInput; current: boolean }) => {
+  if (id === 'voice') return <VoiceAction input={input} current={current} />;
+  return null;
+};
+
 /** What sits over the swarm in a story, positioned by it. */
 export const SceneLayer = ({ id, input }: { id: string; input: SceneInput }) => {
   if (id === 'agents') return <AgentsLayer input={input} />;
+  if (id === 'voice') return <VoiceLayer input={input} />;
   return null;
 };

@@ -21,6 +21,7 @@ import { spell, trace } from './lettering';
 import { createScenes } from './scenes';
 import { PATH_LIGHT, PATH_UNIFORMS } from './scenes/path';
 import type { SceneInput, Stage } from './scenes/stage';
+import { VOICE_HUMAN, VOICE_UNIFORMS } from './scenes/voice';
 import { SHAPES } from '@/signal/shapes';
 
 /**
@@ -44,8 +45,11 @@ const VERTEX = /* glsl */ `
   varying float vSoft;
   varying float vWord;
   varying float vLit;
+  varying float vHuman;
   ${PATH_UNIFORMS}
   ${PATH_LIGHT}
+  ${VOICE_UNIFORMS}
+  ${VOICE_HUMAN}
 
   void main() {
     // Most particles fly: the old shape swells past the camera and the new one
@@ -64,10 +68,12 @@ const VERTEX = /* glsl */ `
     vec3 dir = normalize(aSeed.xyz - 0.5 + 0.001);
 
     // Voice: strings ring in the middle and stay pinned at the ends.
-    float envelope = exp(-p.x * p.x * 0.14);
+    // A person's voice is rounder than the agent's.
+    vHuman = human(p);
+    float envelope = exp(-p.x * p.x * 0.14) * mix(1.0, uQuiet, uVoiceOn);
     p.y += uWave * envelope * (
       sin(p.x * 2.1 + uTime * 2.6 + p.z * 1.7) * 0.75 +
-      sin(p.x * 5.3 - uTime * 3.9 + p.z * 3.0) * 0.4);
+      sin(p.x * 5.3 - uTime * 3.9 + p.z * 3.0) * 0.4 * (1.0 - vHuman * 0.75));
 
     // Loosen mid-morph, then settle.
     p += dir * sin(m * 3.14159) * (0.7 + aSeed.w * 1.7) * (1.0 - flies * 0.75);
@@ -123,19 +129,20 @@ const VERTEX = /* glsl */ `
 // Premultiplied output: uGlow slides the blend from normal (dark ink on a bright
 // ground) to additive (light on black) without switching blend modes.
 const FRAGMENT = /* glsl */ `
-  uniform vec3 uInk, uAccent, uText;
+  uniform vec3 uInk, uAccent, uText, uHumanInk;
   uniform float uOpacity, uGlow;
   varying float vAccent;
   varying float vAlpha;
   varying float vSoft;
   varying float vWord;
   varying float vLit;
+  varying float vHuman;
 
   void main() {
     float d = length(gl_PointCoord - 0.5);
     if (d > 0.5) discard;
     float a = smoothstep(0.5, 0.25 * (1.0 - vSoft), d) * vAlpha * uOpacity;
-    gl_FragColor = vec4(mix(mix(uInk, uAccent, vAccent), uText, max(vWord, vLit)) * a, a * (1.0 - uGlow));
+    gl_FragColor = vec4(mix(mix(mix(uInk, uHumanInk, vHuman), uAccent, vAccent), uText, max(vWord, vLit)) * a, a * (1.0 - uGlow));
   }
 `;
 

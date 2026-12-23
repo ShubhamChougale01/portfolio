@@ -15,7 +15,7 @@ import Decode from './Decode';
 import Entry from './Entry';
 import { chooseAndRemember, rememberedSound } from './sound-choice';
 import { readJourney } from './journey';
-import { SceneLayer } from './scenes/Scenes';
+import { SceneActions, SceneLayer } from './scenes/Scenes';
 import { createSceneInput } from './scenes/stage';
 import type { SwarmInput } from './swarm';
 import '@/site/site.css';
@@ -249,9 +249,12 @@ const AwakeHome = () => {
                       </div>
                     ))}
                   </dl>
-                  <button type="button" className="site-button" onClick={() => openByTitle(story.project)}>
-                    {story.cta}
-                  </button>
+                  <div className="scene-actions">
+                    <button type="button" className="site-button" onClick={() => openByTitle(story.project)}>
+                      {story.cta}
+                    </button>
+                    <SceneActions id={story.id} input={swarm.current.scene} current={CHAPTERS[chapter].id === story.id} />
+                  </div>
                 </div>
               </div>
               <SceneLayer id={story.id} input={swarm.current.scene} />
