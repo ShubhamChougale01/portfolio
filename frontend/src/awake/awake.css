@@ -14,6 +14,16 @@
   .awake .sig-path > :is(h2, ol) { max-width: 58%; }
 }
 
+/* Stories overlap by a screen plus --flight, which keeps both pinned while the
+   camera passes between them. journey.ts reads the same distances. */
+.awake { --flight: 75svh; }
+.awake .sig-story { height: calc(240svh + var(--flight)); pointer-events: none; scroll-margin-top: -95svh; }
+.awake .sig-story + .sig-story { height: calc(265svh + var(--flight)); margin-top: calc(-100svh - var(--flight)); }
+.awake .sig-story + .sig-story:has(+ .sig-work) { height: 260svh; }
+.awake .sig-story-copy { pointer-events: auto; }
+.awake .sig-story-copy[data-away] { pointer-events: none; }
+
 @media (prefers-reduced-motion: reduce) {
+  .awake .sig-story, .awake .sig-story + .sig-story, .awake .sig-story + .sig-story:has(+ .sig-work) { height: auto; margin-top: 0; scroll-margin-top: 0; }
   :root:has(.awake) { scroll-behavior: auto; }
 }

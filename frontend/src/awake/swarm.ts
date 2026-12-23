@@ -29,7 +29,7 @@ const VERTEX = /* glsl */ `
   attribute vec4 aFrom;
   attribute vec4 aTo;
   attribute vec4 aSeed;
-  uniform float uMix, uTime, uArrive, uWave, uSpeed, uAspect, uSize, uPointerOn;
+  uniform float uMix, uTime, uArrive, uWave, uSpeed, uAspect, uSize, uPointerOn, uFly;
   uniform vec2 uPointer;
   uniform vec3 uPulse;
   varying float vAccent;
@@ -37,9 +37,15 @@ const VERTEX = /* glsl */ `
   varying float vSoft;
 
   void main() {
-    float lag = aSeed.x * 0.45;
-    float m = smoothstep(lag, lag + 0.55, uMix);
-    vec3 p = mix(aFrom.xyz, aTo.xyz, m);
+    // Most particles fly: the old shape swells past the camera and the new one
+    // comes out of the distance, trading places while neither can be seen. The
+    // rest morph across, so the two are never quite separate.
+    float flies = step(0.3, fract(aSeed.x * 13.7)) * uFly;
+    float lag = aSeed.x * mix(0.45, 0.15, flies);
+    float m = smoothstep(lag, lag + mix(0.55, 0.85, flies), uMix);
+    float arriving = step(0.5, m);
+    float gone = (0.5 - abs(m - 0.5)) * 2.0;
+    vec3 p = mix(aFrom.xyz, aTo.xyz, mix(m, arriving, flies));
     vec3 dir = normalize(aSeed.xyz - 0.5 + 0.001);
 
     // Voice: strings ring in the middle and stay pinned at the ends.
@@ -49,7 +55,7 @@ const VERTEX = /* glsl */ `
       sin(p.x * 5.3 - uTime * 3.9 + p.z * 3.0) * 0.4);
 
     // Loosen mid-morph, then settle.
-    p += dir * sin(m * 3.14159) * (0.7 + aSeed.w * 1.7);
+    p += dir * sin(m * 3.14159) * (0.7 + aSeed.w * 1.7) * (1.0 - flies * 0.75);
     p += sin(uTime * 0.8 + aSeed.xyz * 40.0) * 0.022;
     p.y += uSpeed * (aSeed.w - 0.5) * 2.0;
 
@@ -57,6 +63,9 @@ const VERTEX = /* glsl */ `
     p = mix(dir * (9.0 + aSeed.w * 9.0), p, arrive);
 
     vec4 view = modelViewMatrix * vec4(p, 1.0);
+    // Aim for the middle of the shape on the way in, wherever it stands.
+    view.xy -= (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xy * gone * flies * (1.0 - arriving);
+    view.z += gone * gone * mix(3.0 * uFly, 13.0 * (1.0 - 2.0 * arriving), flies);
     vec4 clip = projectionMatrix * view;
     vec2 screen = clip.xy / clip.w;
     vec2 square = vec2(uAspect, 1.0);
@@ -78,7 +87,7 @@ const VERTEX = /* glsl */ `
     float spread = 1.0 + vSoft * 3.2;
     gl_PointSize = min(uSize * (0.6 + aSeed.y * 0.9) * (10.0 / max(-view.z, 1.0)) * spread, 64.0);
     vAccent = mix(aFrom.w, aTo.w, m);
-    vAlpha = (0.45 + aSeed.z * 0.55) * smoothstep(17.0, 8.0, -view.z) / pow(spread, 1.35);
+    vAlpha = (0.45 + aSeed.z * 0.55) * smoothstep(17.0, 8.0, -view.z) * smoothstep(0.5, 3.5, -view.z) / pow(spread, 1.35);
   }
 `;
 
@@ -169,6 +178,7 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     uMix: { value: 0 },
     uTime: { value: 0 },
     uArrive: { value: still ? 1 : 0 },
+    uFly: { value: still ? 0 : 1 },
     uWave: { value: 0 },
     uSpeed: { value: 0 },
     uAspect: { value: 1 },

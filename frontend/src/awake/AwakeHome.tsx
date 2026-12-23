@@ -12,19 +12,11 @@ import { useTour } from '@/site/use-tour';
 import { CHAPTERS } from './chapters';
 import Cursor from './Cursor';
 import { chooseAndRemember, rememberedSound } from './sound-choice';
+import { readJourney } from './journey';
 import type { SwarmInput } from './swarm';
 import '@/site/site.css';
 import '@/signal/signal.css';
 import './awake.css';
-
-/** How far through the chapters we are, morphing as each boundary crosses the screen. */
-function measureProgress() {
-  const height = window.innerHeight;
-  return CHAPTERS.slice(1).reduce((sum, { id }) => {
-    const top = document.getElementById(id)?.getBoundingClientRect().top ?? Infinity;
-    return sum + Math.min(Math.max((height * 0.9 - top) / (height * 0.7), 0), 1);
-  }, 0);
-}
 
 const external = { target: '_blank', rel: 'noopener noreferrer' };
 
@@ -41,7 +33,7 @@ const AwakeHome = () => {
   // and even then not before their first click.
   const [resumeSound] = useState(() => !showIntro && rememberedSound() === true);
 
-  const { touring, start: startTour } = useTour(0.4); // Mid-pin, where the swarm has finished forming.
+  const { touring, start: startTour } = useTour(0.95); // Where the flight is over and the words have settled.
   const soundOn = useSound();
 
   const contentRef = useRef<HTMLDivElement>(null);
@@ -75,9 +67,16 @@ const AwakeHome = () => {
   }, []);
 
   useEffect(() => {
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const copies = document.querySelectorAll<HTMLElement>('.sig-story-copy');
     const update = () => {
-      swarm.current.progress = measureProgress();
-      setChapter(Math.round(swarm.current.progress));
+      const { progress, shown } = readJourney(still);
+      swarm.current.progress = progress;
+      setChapter(Math.round(progress));
+      copies.forEach((copy, i) => {
+        copy.style.opacity = shown[i] < 1 ? shown[i].toFixed(3) : '';
+        copy.toggleAttribute('data-away', shown[i] < 0.5);
+      });
     };
     update();
     window.addEventListener('scroll', update, { passive: true });
@@ -120,6 +119,13 @@ const AwakeHome = () => {
 
   useSiteSound(true, resumeSound);
 
+  /** Tabbing to words that have faded should bring their story back. */
+  const followFocus = (event: React.FocusEvent) => {
+    if (event.target.matches(':focus-visible') && event.target.closest('[data-away]')) {
+      event.target.closest('section')?.scrollIntoView({ behavior: 'instant' });
+    }
+  };
+
   const { ground, ink, accent } = CHAPTERS[chapter];
   useEffect(() => {
     const root = document.documentElement.style;
@@ -133,7 +139,7 @@ const AwakeHome = () => {
       <Cursor accent={accent} />
       {showIntro && <SignalIntro tone="black" choice={choice} onEnter={release} onDone={closeIntro} />}
 
-      <div ref={contentRef} className="site sig awake">
+      <div ref={contentRef} className="site sig awake" onFocus={followFocus}>
         <canvas ref={canvasRef} className="sig-canvas" aria-hidden="true" />
 
         <header className="sig-bar" data-home={chapter === 0}>
