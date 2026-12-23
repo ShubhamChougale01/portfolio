@@ -15,6 +15,8 @@ import Decode from './Decode';
 import Entry from './Entry';
 import { chooseAndRemember, rememberedSound } from './sound-choice';
 import { readJourney } from './journey';
+import { SceneLayer } from './scenes/Scenes';
+import { createSceneInput } from './scenes/stage';
 import type { SwarmInput } from './swarm';
 import '@/site/site.css';
 import '@/signal/signal.css';
@@ -52,6 +54,8 @@ const AwakeHome = () => {
         }
       : null,
     headline: null,
+    scene: createSceneInput(),
+    root: () => contentRef.current,
     heroTop: () => {
       const top = document.querySelector('.sig-hero h1')?.getBoundingClientRect().top;
       return top === undefined ? window.innerHeight : top + window.scrollY;
@@ -133,6 +137,7 @@ const AwakeHome = () => {
         dispose = createSwarm(canvasRef.current, swarm.current, still);
         // From here headlines stay hidden until written, so only with a swarm to write them.
         if (!still && contentRef.current) contentRef.current.dataset.swarm = 'on';
+        if (contentRef.current) contentRef.current.dataset.scenes = 'on';
         window.dispatchEvent(new Event('resize'));
       })
       .catch((error) => {
@@ -249,6 +254,7 @@ const AwakeHome = () => {
                   </button>
                 </div>
               </div>
+              <SceneLayer id={story.id} input={swarm.current.scene} />
             </section>
           ))}
 

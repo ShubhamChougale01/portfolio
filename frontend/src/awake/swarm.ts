@@ -18,6 +18,9 @@ import { CHAPTERS, type Chapter } from './chapters';
 import { createFinish } from './finish';
 import { MESSAGES, NAME_ROWS } from './intro-lines';
 import { spell, trace } from './lettering';
+import { createScenes } from './scenes';
+import { PATH_LIGHT, PATH_UNIFORMS } from './scenes/path';
+import type { SceneInput, Stage } from './scenes/stage';
 import { SHAPES } from '@/signal/shapes';
 
 /**
@@ -40,6 +43,9 @@ const VERTEX = /* glsl */ `
   varying float vAlpha;
   varying float vSoft;
   varying float vWord;
+  varying float vLit;
+  ${PATH_UNIFORMS}
+  ${PATH_LIGHT}
 
   void main() {
     // Most particles fly: the old shape swells past the camera and the new one
@@ -54,6 +60,7 @@ const VERTEX = /* glsl */ `
     float arriving = step(0.5, m);
     float gone = (0.5 - abs(m - 0.5)) * 2.0;
     vec3 p = mix(aFrom.xyz, aTo.xyz, mix(m, arriving, flies));
+    vLit = uPathOn > 0.0 ? pathLight(p) : 0.0;
     vec3 dir = normalize(aSeed.xyz - 0.5 + 0.001);
 
     // Voice: strings ring in the middle and stay pinned at the ends.
@@ -106,6 +113,8 @@ const VERTEX = /* glsl */ `
     gl_PointSize = mix(gl_PointSize, uSize * (0.75 + aSeed.y * 0.3), writes);
     vAccent = mix(aFrom.w, aTo.w, m);
     vAlpha = (0.45 + aSeed.z * 0.55) * smoothstep(17.0, 8.0, -view.z) * smoothstep(0.5, 3.5, -view.z) / pow(spread, 1.35);
+    gl_PointSize *= 1.0 + vLit * 0.7;
+    vAlpha = mix(vAlpha, 1.0, vLit);
     vAlpha = mix(vAlpha, 0.95, writes);
     vSoft *= 1.0 - writes;
   }
@@ -120,12 +129,13 @@ const FRAGMENT = /* glsl */ `
   varying float vAlpha;
   varying float vSoft;
   varying float vWord;
+  varying float vLit;
 
   void main() {
     float d = length(gl_PointCoord - 0.5);
     if (d > 0.5) discard;
     float a = smoothstep(0.5, 0.25 * (1.0 - vSoft), d) * vAlpha * uOpacity;
-    gl_FragColor = vec4(mix(mix(uInk, uAccent, vAccent), uText, vWord) * a, a * (1.0 - uGlow));
+    gl_FragColor = vec4(mix(mix(uInk, uAccent, vAccent), uText, max(vWord, vLit)) * a, a * (1.0 - uGlow));
   }
 `;
 
@@ -141,6 +151,9 @@ export interface SwarmInput {
   } | null;
   /** A heading waiting to be written. Cleared once it has been. */
   headline: HTMLElement | null;
+  scene: SceneInput;
+  /** The page element holding the scenes' controls. */
+  root: () => HTMLElement | null;
   /** Where the hero's words begin, in pixels down the page. The brain stays above. */
   heroTop: () => number;
 }
@@ -214,7 +227,9 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
   geometry.setAttribute('aFrom', forms[0]);
   geometry.setAttribute('aTo', forms[1]);
 
+  const scenes = createScenes(input.scene);
   const uniforms = {
+    ...scenes.uniforms,
     uMix: { value: 0 },
     uTime: { value: 0 },
     uArrive: { value: still ? 1 : 0 },
@@ -426,6 +441,12 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     return spelling;
   };
 
+  const presence: Stage['presence'] = (id) => {
+    if (input.intro) return 0;
+    const away = Math.abs(progress - CHAPTERS.findIndex((c) => c.id === id));
+    return 1 - Math.min(Math.max((away - 0.03) / 0.15, 0), 1);
+  };
+
   let writing: HTMLElement | null = null;
   let written = 0;
   /** Particles write it, then the real words take over as they let go. */
@@ -513,7 +534,10 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
       points.scale.lerp(FULL_SIZE, spelling);
     }
 
-    const spin = mix(a.spin ?? 0, b.spin ?? 0, t);
+    const held = scenes.held();
+    const spin = held ? 0.0401 : mix(a.spin ?? 0, b.spin ?? 0, t);
+    // A held shape shouldn't scatter from the pointer that's holding it.
+    if (!still) uniforms.uPointerOn.value = mix(uniforms.uPointerOn.value, held ? 0.15 : 1, ease);
     if (!still) {
       angle = spelling > 0 ? 0 : angle + spin * dt;
       // Shapes meant to be read face-on unwind to the nearest full turn.
@@ -522,6 +546,12 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     const turn = still ? 0 : 1 - Math.exp(-5 * dt);
     points.rotation.y = angle + mix(points.rotation.y - angle, look.x * 0.4, turn);
     points.rotation.x = mix(points.rotation.x, -look.y * 0.28, turn);
+
+    const root = input.root();
+    if (root) {
+      points.updateMatrixWorld();
+      scenes.update({ root, group: points, camera, dt, still, presence });
+    }
 
     if (Math.round(progress) !== showing) {
       showing = Math.round(progress);

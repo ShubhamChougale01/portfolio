@@ -44,3 +44,17 @@
 .awake[data-swarm='on'] .sig-story h2:not([data-written]) { opacity: 0; }
 .awake-decode { position: relative; }
 .awake-decode > [aria-hidden] { position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: none; user-select: none; }
+
+/* Scenes: controls laid over the swarm, which moves them with its shapes. They
+   need the swarm, so without one they aren't offered. */
+.awake .scene-layer { position: fixed; inset: 0; pointer-events: none; visibility: hidden; opacity: 0; transition: opacity 0.3s, visibility 0.3s; }
+.awake[data-scenes='on'] .scene-layer[data-live='true'] { visibility: visible; opacity: 1; }
+.scene-note { position: absolute; right: 25%; bottom: 36px; translate: 50%; padding: 4px 12px; border-radius: 999px; background: color-mix(in srgb, var(--ground) 78%, transparent); font-size: 16px; font-weight: 500; text-align: center; }
+.scene-node { position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; border-radius: 50%; pointer-events: auto; }
+.scene-node span { position: absolute; left: calc(50% + var(--nudge, 0px)); bottom: 100%; translate: -50% 6px; padding: 5px 12px; border-radius: 999px; background: #ffd21f; color: #07070f; font-size: 16px; font-weight: 700; white-space: nowrap; opacity: 0; transition: opacity 0.18s, translate 0.18s; }
+.scene-node[data-on='true'] { z-index: 1; }
+.scene-node[data-on='true'] span { opacity: 1; translate: -50% 0; }
+@media (max-width: 899px) {
+  .scene-note { right: 50%; top: 56px; bottom: auto; width: max-content; max-width: calc(100vw - 40px); font-size: 15px; }
+  .scene-node { left: -24px; top: -24px; width: 48px; height: 48px; }
+}

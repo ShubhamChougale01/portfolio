@@ -69,8 +69,11 @@ const brain: Shape = (count) =>
     }
   });
 
+/** Where the network's outer nodes sit. */
+export const NETWORK_NODES = fibonacci(10, 2.7);
+
 const network: Shape = (count) => {
-  const satellites = fibonacci(10, 2.7);
+  const satellites = NETWORK_NODES;
   return build(count, () => {
     const roll = Math.random();
     if (roll < 0.28) return [...onSphere(0.8 * Math.cbrt(rand(0.6, 1))), 0];
