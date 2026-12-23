@@ -23,6 +23,10 @@ export function createScenes(input: SceneInput) {
       vision?.update(stage);
     },
     dispose: () => vision?.dispose(),
+    /** Changes whenever the visitor does something, for pages that only redraw then. */
+    state: () => [input.node, input.speaker, input.sweeping, input.question].join(),
+    /** The pointer is a tool here, so it shouldn't push particles out of its way. */
+    scanning: (stage: Pick<Stage, 'presence'>) => stage.presence('vision') > 0,
     /** Something is being looked at, so the shape should stop turning. */
     held: (stage: Pick<Stage, 'presence'>) =>
       input.node !== null || (input.question !== null && stage.presence('knowledge') > 0),

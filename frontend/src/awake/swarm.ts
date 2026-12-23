@@ -354,6 +354,7 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
   let level = 0;
   let last = performance.now();
   let frame = 0;
+  let drawnState = '';
   let tornAt = -TEAR_GAP;
   let showing = Math.round(progress);
   let clock = 0;
@@ -494,7 +495,9 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     last = now;
     clock += dt;
     // Nothing moves on a still page, so only draw when something has changed.
-    if (still && !stale && Math.round(input.progress) === progress) return;
+    const state = scenes.state();
+    if (still && !stale && Math.round(input.progress) === progress && state === drawnState) return;
+    drawnState = state;
     stale = false;
     if (!still && clock > 1.5) watchSpeed(elapsed);
 
@@ -547,7 +550,7 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     const held = scenes.held({ presence });
     const spin = held ? 0.0401 : mix(a.spin ?? 0, b.spin ?? 0, t);
     // A held shape shouldn't scatter from the pointer that's holding it.
-    if (!still) uniforms.uPointerOn.value = mix(uniforms.uPointerOn.value, held ? 0.15 : 1, ease);
+    if (!still) uniforms.uPointerOn.value = mix(uniforms.uPointerOn.value, scenes.scanning({ presence }) ? 0 : held ? 0.15 : 1, ease);
     if (!still) {
       angle = spelling > 0 ? 0 : angle + spin * dt;
       // Shapes meant to be read face-on unwind to the nearest full turn.

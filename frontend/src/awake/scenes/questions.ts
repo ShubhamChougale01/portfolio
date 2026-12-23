@@ -6,12 +6,12 @@ export interface Question {
   ask: string;
   /** What each stop on the route is. */
   stops: [string, string, string];
-  /** The node the route starts from; any in the graph will do. */
+  /** The node the route starts from; these keep clear of the edges. */
   from: number;
 }
 
 export const QUESTIONS: Question[] = [
-  { ask: 'Who knows Neo4j?', stops: ['Skill: Neo4j', 'Project', 'Person'], from: 6 },
-  { ask: 'Which department uses Python?', stops: ['Skill: Python', 'Person', 'Department'], from: 12 },
-  { ask: 'What can this team do?', stops: ['Department', 'Person', 'Skill'], from: 22 },
+  { ask: 'Who knows Neo4j?', stops: ['Skill: Neo4j', 'Project', 'Person'], from: 10 },
+  { ask: 'What can a team do?', stops: ['Department', 'Person', 'Skill'], from: 5 },
+  { ask: 'Which department uses Python?', stops: ['Skill: Python', 'Person', 'Department'], from: 9 },
 ];

@@ -6,6 +6,8 @@ import { approach, moveTo, onScreen, setLive, type SceneInput, type Stage } from
 
 /** Legs of the route lit each second. */
 const PACE = 1.3;
+/** Highest a label's node may be, in pixels, before the label meets the menu bar. */
+const BELOW_BAR = 106;
 const ROUTES = QUESTIONS.map(({ from }) => routeFrom(from).map((i) => new Vector3(...NODES[i])));
 
 export const createDimUniform = () => ({
@@ -43,7 +45,7 @@ export function createKnowledge(input: SceneInput, path: PathUniforms & ReturnTy
       if (asked === null) return;
       const at = onScreen(stage, ROUTES[asked][i]);
       const half = label.offsetWidth / 2 + 12;
-      moveTo(label, { x: Math.min(Math.max(at.x, half), window.innerWidth - half), y: at.y });
+      moveTo(label, { x: Math.min(Math.max(at.x, half), window.innerWidth - half), y: Math.max(at.y, BELOW_BAR) });
       label.dataset.on = String(path.uPathHead.value >= i);
     });
   };

@@ -89,3 +89,8 @@
   .scene-questions { gap: 6px; margin-top: 2px; }
   .scene-questions button { padding: 0 12px; font-size: 15px; }
 }
+
+.scene-questions p { width: 100%; font-size: 15px; font-weight: 500; }
+/* The middle label hangs below its node, so three close together stay readable. */
+.scene-stop:nth-child(2) span { translate: -50% 16px; }
+@media (max-width: 899px) { .scene-questions p { font-size: 14px; } }

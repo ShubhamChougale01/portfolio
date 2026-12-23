@@ -116,14 +116,15 @@ const VisionLayer = ({ input }: { input: SceneInput }) => {
         <span />
       </div>
       <p className="scene-note scene-note-left" role="status">
-        {found ? 'Crack found.' : 'There’s a crack hidden here. Scan the eye to find it.'}
+        {found ? 'Crack found.' : 'A crack is hidden here. Scan to find it.'}
       </p>
     </div>
   );
 };
 
 const KnowledgeAction = ({ question, onAsk }: AskProps) => (
-  <div className="scene-questions scene-action" role="group" aria-label="Sample questions">
+  <div className="scene-questions scene-action" role="group" aria-labelledby="questions-label">
+    <p id="questions-label">Try a sample question. Illustration only, not real company data.</p>
     {QUESTIONS.map(({ ask }, i) => (
       <button key={ask} type="button" aria-pressed={question === i} onClick={() => onAsk(question === i ? null : i)}>
         {ask}
@@ -143,7 +144,6 @@ const KnowledgeLayer = ({ question }: { question: number | null }) => {
           </span>
         ))}
       </div>
-      <p className="scene-note">Illustration only, not real company data.</p>
       <p className="sr-only" role="status">
         {asked && `Example route: ${asked.stops.join(', then ')}.`}
       </p>
