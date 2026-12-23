@@ -566,17 +566,19 @@ export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still:
     }
 
     const held = scenes.held({ presence });
-    const spin = held ? 0.0401 : mix(a.spin ?? 0, b.spin ?? 0, t);
+    const spin = held ? 0 : mix(a.spin ?? 0, b.spin ?? 0, t);
     // A held shape shouldn't scatter from the pointer that's holding it.
     if (!still) uniforms.uPointerOn.value = mix(uniforms.uPointerOn.value, scenes.scanning({ presence }) ? 0 : held ? 0.15 : 1, ease);
     if (!still) {
       angle = spelling > 0 ? 0 : angle + spin * dt;
       // Shapes meant to be read face-on unwind to the nearest full turn.
-      if (spin < 0.04) angle = mix(angle, Math.round(angle / TAU) * TAU, 1 - Math.exp(-5 * dt));
+      if (spin < 0.04 && !held) angle = mix(angle, Math.round(angle / TAU) * TAU, 1 - Math.exp(-5 * dt));
     }
-    const turn = still ? 0 : 1 - Math.exp(-5 * dt);
-    points.rotation.y = angle + mix(points.rotation.y - angle, look.x * 0.4, turn);
-    points.rotation.x = mix(points.rotation.x, -look.y * 0.28, turn);
+    // Things to point at mustn't slide away from the pointer.
+    const lean = 1 - presence('agents') * 0.8;
+    const turn = still || held ? 0 : 1 - Math.exp(-5 * dt);
+    points.rotation.y = angle + mix(points.rotation.y - angle, look.x * 0.4 * lean, turn);
+    points.rotation.x = mix(points.rotation.x, -look.y * 0.28 * lean, turn);
 
     const root = input.root();
     if (root) {
