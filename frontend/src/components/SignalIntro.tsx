@@ -288,11 +288,11 @@ const SignalIntro = ({ onDone, onEnter, tone = 'night' }: SignalIntroProps) => {
       <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />
 
       <div
-        className={`absolute inset-x-0 top-1/2 flex flex-col items-center gap-10 px-6 transition-opacity duration-300 ${
+        className={`absolute inset-x-0 top-1/2 flex flex-col items-center gap-10 [@media(max-height:500px)]:gap-0 px-6 transition-opacity duration-300 ${
           leaving ? 'opacity-0' : ''
         }`}
       >
-        <p className="font-mono text-xs text-white/75">
+        <p className="font-mono text-xs text-white/75 [@media(max-height:330px)]:hidden">
           incoming transmission
           <span aria-hidden="true" className="signal-caret">
             _
@@ -313,13 +313,13 @@ const SignalIntro = ({ onDone, onEnter, tone = 'night' }: SignalIntroProps) => {
         aria-label="Sound"
         data-sound
         onClick={(event) => event.stopPropagation()}
-        className={`absolute bottom-6 left-1/2 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 cursor-default transition-opacity duration-300 ${
+        className={`absolute bottom-6 [@media(max-height:500px)]:bottom-3 left-1/2 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 cursor-default transition-opacity duration-300 ${
           leaving ? 'opacity-0' : ''
         }`}
       >
         {ask === 'asking' && (
-          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3 rounded-2xl border border-white/15 bg-[#0d1424] p-3 pl-5 shadow-2xl duration-500 animate-in fade-in slide-in-from-bottom-6">
-            <p className="flex items-center gap-3 text-[15px] text-white">
+          <div className="flex flex-wrap [@media(max-height:500px)]:flex-nowrap items-center justify-center gap-x-5 [@media(max-height:500px)]:gap-x-2 gap-y-3 rounded-2xl border border-white/15 bg-[#0d1424] p-3 pl-5 shadow-2xl duration-500 animate-in fade-in slide-in-from-bottom-6">
+            <p className="flex items-center gap-3 text-[15px] [@media(max-height:500px)]:text-sm text-white">
               <Volume2 size={18} aria-hidden="true" />
               This site plays sound when you enter.
             </p>
@@ -327,14 +327,14 @@ const SignalIntro = ({ onDone, onEnter, tone = 'night' }: SignalIntroProps) => {
               <button
                 type="button"
                 onClick={() => answer(true)}
-                className="min-h-11 rounded-xl bg-white px-4 text-[15px] font-semibold text-[#030712] transition-colors hover:bg-blue-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className="min-h-11 whitespace-nowrap rounded-xl bg-white px-4 text-[15px] font-semibold text-[#030712] transition-colors hover:bg-blue-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 Play now
               </button>
               <button
                 type="button"
                 onClick={() => answer(false)}
-                className="min-h-11 rounded-xl px-4 text-[15px] text-slate-300 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                className="min-h-11 whitespace-nowrap rounded-xl px-4 text-[15px] text-slate-300 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
               >
                 Keep it silent
               </button>

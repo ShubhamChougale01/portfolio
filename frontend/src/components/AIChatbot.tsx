@@ -105,7 +105,7 @@ const AIChatbot = () => {
         <button
           onClick={() => setIsOpen(true)}
           aria-label="Open AI assistant"
-          className="group fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-blue-500 to-violet-500 text-white flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 hover:from-blue-400 hover:to-violet-400"
+          className="group fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-blue-500 to-violet-500 text-white flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 hover:from-blue-400 hover:to-violet-400"
           style={{ boxShadow: '0 8px 30px rgba(79,140,255,0.35)' }}
         >
           <MessageCircle size={22} />
@@ -118,7 +118,7 @@ const AIChatbot = () => {
         <div
           role="dialog"
           aria-label="AI assistant"
-          className="fixed z-50 inset-x-4 bottom-4 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[380px] h-[min(560px,calc(100vh-2rem))] flex flex-col bg-[#0b0f1c] border border-white/10 rounded-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200"
+          className="fixed z-50 inset-x-4 bottom-4 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[380px] h-[min(560px,calc(100dvh-2rem))] flex flex-col bg-[#0b0f1c] border border-white/10 rounded-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200"
           style={{ boxShadow: '0 24px 70px -20px rgba(0,0,0,0.8), 0 0 40px rgba(79,140,255,0.08)' }}
         >
           {/* Header */}
@@ -141,7 +141,7 @@ const AIChatbot = () => {
             <button
               onClick={() => setIsOpen(false)}
               aria-label="Close AI assistant"
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/[0.07] transition-colors flex-none"
+              className="w-8 h-8 [@media(pointer:coarse)]:w-11 [@media(pointer:coarse)]:h-11 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/[0.07] transition-colors flex-none"
             >
               <X size={17} />
             </button>
@@ -155,7 +155,7 @@ const AIChatbot = () => {
                 className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 <div
-                  className={`max-w-[85%] px-3.5 py-2.5 text-[13.5px] leading-relaxed whitespace-pre-line break-words ${
+                  className={`max-w-[85%] px-3.5 py-2.5 text-[13.5px] [@media(pointer:coarse)]:text-[15px] leading-relaxed whitespace-pre-line break-words ${
                     message.type === 'user'
                       ? 'bg-gradient-to-br from-blue-500 to-violet-500 text-white rounded-2xl rounded-br-md'
                       : 'bg-white/[0.055] border border-white/10 text-slate-200 rounded-2xl rounded-bl-md'
@@ -194,7 +194,7 @@ const AIChatbot = () => {
                   <button
                     key={suggestion}
                     onClick={() => send(suggestion)}
-                    className="px-3 py-1.5 rounded-full text-[12px] text-slate-300 bg-white/[0.04] border border-white/10 hover:border-blue-400/40 hover:text-white transition-colors"
+                    className="px-3 py-1.5 [@media(pointer:coarse)]:py-3 [@media(pointer:coarse)]:text-[14px] rounded-full text-[12px] text-slate-300 bg-white/[0.04] border border-white/10 hover:border-blue-400/40 hover:text-white transition-colors"
                   >
                     {suggestion}
                   </button>
@@ -219,13 +219,13 @@ const AIChatbot = () => {
                 }}
                 placeholder="Ask about projects, skills..."
                 aria-label="Message"
-                className="flex-1 min-w-0 px-3.5 py-2.5 bg-white/[0.04] border border-white/10 rounded-xl text-white placeholder:text-slate-500 text-[13.5px] focus:outline-none focus:border-blue-400/50 focus:ring-2 focus:ring-blue-500/15 transition-all duration-200"
+                className="flex-1 min-w-0 px-3.5 py-2.5 bg-white/[0.04] border border-white/10 rounded-xl text-white placeholder:text-slate-500 text-[13.5px] [@media(pointer:coarse)]:text-base focus:outline-none focus:border-blue-400/50 focus:ring-2 focus:ring-blue-500/15 transition-all duration-200"
               />
               <button
                 onClick={() => send(inputMessage)}
                 aria-label="Send message"
                 disabled={loading || !inputMessage.trim()}
-                className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-violet-500 hover:from-blue-400 hover:to-violet-400 text-white flex items-center justify-center flex-none transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="w-10 h-10 [@media(pointer:coarse)]:w-11 [@media(pointer:coarse)]:h-11 rounded-xl bg-gradient-to-br from-blue-500 to-violet-500 hover:from-blue-400 hover:to-violet-400 text-white flex items-center justify-center flex-none transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Send size={16} />
               </button>

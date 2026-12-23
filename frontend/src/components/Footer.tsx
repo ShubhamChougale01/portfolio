@@ -102,7 +102,7 @@ const Footer = () => {
                 <a
                   key={item.name}
                   href={item.href}
-                  className="group relative text-foreground/80 hover:text-foreground text-sm font-medium transition-colors duration-200"
+                  className="group relative [@media(pointer:coarse)]:py-2.5 text-foreground/80 hover:text-foreground text-sm font-medium transition-colors duration-200"
                 >
                   {item.name}
                   <span className="absolute left-0 -bottom-1 h-px w-0 bg-gradient-to-r from-blue-400 to-purple-400 transition-all duration-300 group-hover:w-full" />

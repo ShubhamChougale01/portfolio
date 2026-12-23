@@ -79,7 +79,7 @@ const Header = () => {
           {/* Mobile Menu Button */}
           <div className="md:hidden flex items-center space-x-4">
             <button
-              className="text-foreground/80 hover:text-blue-400 transition-colors"
+              className="p-2.5 -m-2.5 text-foreground/80 hover:text-blue-400 transition-colors"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
               aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={isMenuOpen}
@@ -93,12 +93,12 @@ const Header = () => {
         {/* Mobile Navigation */}
         {isMenuOpen && (
           <div id="mobile-menu" className="md:hidden mt-4 pb-4 border-t border-border">
-            <div className="flex flex-col space-y-4 mt-4">
+            <div className="flex flex-col mt-2">
               {navItems.map((item) => (
                 <a
                   key={item.name}
                   href={item.href}
-                  className="text-foreground/80 hover:text-blue-400 transition-colors duration-200 font-medium font-source-sans"
+                  className="py-2.5 text-foreground/80 hover:text-blue-400 transition-colors duration-200 font-medium font-source-sans"
                   onClick={() => setIsMenuOpen(false)}
                 >
                   {item.name}

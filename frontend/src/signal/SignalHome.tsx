@@ -8,6 +8,7 @@ import ProjectSheet from '@/site/ProjectSheet';
 import WorkIndex from '@/site/WorkIndex';
 import { LINKS, PATH, PROJECTS, STORIES, TOOLS, type Project } from '@/site/content';
 import { useSiteSound } from '@/site/use-site-sound';
+import { useThemeColor } from '@/site/use-theme-color';
 import { useTour } from '@/site/use-tour';
 import { CHAPTERS } from './chapters';
 import type { SwarmInput } from './swarm';
@@ -103,6 +104,7 @@ const SignalHome = () => {
   useSiteSound();
 
   const { ground, ink, accent } = CHAPTERS[chapter];
+  useThemeColor(ground);
   useEffect(() => {
     const root = document.documentElement.style;
     root.setProperty('--ground', ground);

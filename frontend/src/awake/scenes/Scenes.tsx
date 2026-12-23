@@ -124,12 +124,14 @@ const VisionLayer = ({ input }: { input: SceneInput }) => {
 
 const KnowledgeAction = ({ question, onAsk }: AskProps) => (
   <div className="scene-questions scene-action" role="group" aria-labelledby="questions-label">
-    <p id="questions-label">Try a sample question. Illustration only, not real company data.</p>
-    {QUESTIONS.map(({ ask }, i) => (
-      <button key={ask} type="button" aria-pressed={question === i} onClick={() => onAsk(question === i ? null : i)}>
-        {ask}
-      </button>
-    ))}
+    <p id="questions-label">Try a question. The data is made up.</p>
+    <div className="scene-questions-row">
+      {QUESTIONS.map(({ ask }, i) => (
+        <button key={ask} type="button" aria-pressed={question === i} onClick={() => onAsk(question === i ? null : i)}>
+          {ask}
+        </button>
+      ))}
+    </div>
   </div>
 );
 

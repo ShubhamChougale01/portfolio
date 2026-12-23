@@ -15,7 +15,8 @@
   border-radius: 999px;
   transition: scale 0.25s cubic-bezier(0.2, 1.6, 0.4, 1);
 }
-.site-button:hover { scale: 1.06; }
+/* Touch screens keep :hover on after a tap, which would leave the button swollen. */
+@media (hover: hover) { .site-button:hover { scale: 1.06; } }
 .site-button:active { scale: 0.96; }
 .site-button:disabled { opacity: 0.6; }
 /* An outline drawn inside, so it lines up with the solid button beside it. */
@@ -73,6 +74,7 @@
 .site-letter ::placeholder { color: color-mix(in srgb, var(--ink) 58%, transparent); }
 .site-letter .site-letter-help { margin: 16px 0 0; font-size: 18px; }
 .site-letter-help a { text-decoration: underline; text-underline-offset: 5px; }
+@media (pointer: coarse) { .site-letter :is(input, select, textarea) { min-height: 44px; } }
 /* Project sheet */
 @keyframes site-sheet { from { transform: translateX(100%); } }
 .site-sheet-wrap { position: fixed; z-index: 60; inset: 0; display: flex; justify-content: flex-end; background: rgb(0 0 0 / 0.55); }

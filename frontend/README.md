@@ -36,10 +36,10 @@ The portfolio has four saved profiles. `/` shows the main one, and each keeps it
 
 | Profile | Look | Address | Code |
 |---|---|---|---|
-| 1 (main) | Signal: particles that change shape | `/profile-1` | `src/signal/` |
+| 1 | Signal: particles that change shape | `/profile-1` | `src/signal/` |
 | 2 | Blueprint: technical drawings with a camera blur | `/profile-2` | `src/blueprint/` |
 | 3 | Front page: a newspaper | `/profile-3` | `src/frontpage/` |
-| 4 | Awake: Signal on near-black, with a cinematic finish | `/profile-4` | `src/awake/` (styles build on `src/signal/`) |
+| 4 (main) | Awake: Signal on near-black, with a cinematic finish | `/profile-4` | `src/awake/` (styles build on `src/signal/`) |
 
 **To switch**, change `MAIN` in `src/site/profile.ts` to 1, 2, 3 or 4 and deploy. Or set `VITE_PROFILE` to the number in the hosting settings and redeploy. To try one locally: `VITE_PROFILE=3 npm run dev`.
 

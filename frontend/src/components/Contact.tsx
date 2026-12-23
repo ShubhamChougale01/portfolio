@@ -368,7 +368,7 @@ const Contact = () => {
                     value={formData.name}
                     onChange={handleChange}
                     placeholder="Your name"
-                    className="w-full px-3.5 py-3 bg-white/[0.03] border border-white/10 rounded-lg text-white placeholder:text-slate-500 placeholder:text-[13px] text-sm focus:outline-none focus:border-blue-400/50 focus:ring-2 focus:ring-blue-500/15 transition-all duration-200"
+                    className="w-full px-3.5 py-3 bg-white/[0.03] border border-white/10 rounded-lg text-white placeholder:text-slate-500 placeholder:text-[13px] text-sm [@media(pointer:coarse)]:text-base [@media(pointer:coarse)]:placeholder:text-[15px] focus:outline-none focus:border-blue-400/50 focus:ring-2 focus:ring-blue-500/15 transition-all duration-200"
                     required
                   />
                 </div>
@@ -383,7 +383,7 @@ const Contact = () => {
                     value={formData.email}
                     onChange={handleChange}
                     placeholder="you@company.com"
-                    className="w-full px-3.5 py-3 bg-white/[0.03] border border-white/10 rounded-lg text-white placeholder:text-slate-500 placeholder:text-[13px] text-sm focus:outline-none focus:border-blue-400/50 focus:ring-2 focus:ring-blue-500/15 transition-all duration-200"
+                    className="w-full px-3.5 py-3 bg-white/[0.03] border border-white/10 rounded-lg text-white placeholder:text-slate-500 placeholder:text-[13px] text-sm [@media(pointer:coarse)]:text-base [@media(pointer:coarse)]:placeholder:text-[15px] focus:outline-none focus:border-blue-400/50 focus:ring-2 focus:ring-blue-500/15 transition-all duration-200"
                     required
                   />
                 </div>
@@ -400,7 +400,7 @@ const Contact = () => {
                   value={formData.company}
                   onChange={handleChange}
                   placeholder="Company name or project link"
-                  className="w-full px-3.5 py-3 bg-white/[0.03] border border-white/10 rounded-lg text-white placeholder:text-slate-500 placeholder:text-[13px] text-sm focus:outline-none focus:border-blue-400/50 focus:ring-2 focus:ring-blue-500/15 transition-all duration-200"
+                  className="w-full px-3.5 py-3 bg-white/[0.03] border border-white/10 rounded-lg text-white placeholder:text-slate-500 placeholder:text-[13px] text-sm [@media(pointer:coarse)]:text-base [@media(pointer:coarse)]:placeholder:text-[15px] focus:outline-none focus:border-blue-400/50 focus:ring-2 focus:ring-blue-500/15 transition-all duration-200"
                 />
               </div>
 
@@ -416,7 +416,7 @@ const Contact = () => {
                   value={formData.message}
                   onChange={handleChange}
                   placeholder="What are you building? What's the problem you're trying to solve? Any specific goals, technology preferences, or timeline?"
-                  className="w-full px-3.5 py-3 bg-white/[0.03] border border-white/10 rounded-lg text-white placeholder:text-slate-500 placeholder:text-[13px] text-sm leading-[1.5] focus:outline-none focus:border-blue-400/50 focus:ring-2 focus:ring-blue-500/15 transition-all duration-200 resize-none"
+                  className="w-full px-3.5 py-3 bg-white/[0.03] border border-white/10 rounded-lg text-white placeholder:text-slate-500 placeholder:text-[13px] text-sm [@media(pointer:coarse)]:text-base [@media(pointer:coarse)]:placeholder:text-[15px] leading-[1.5] focus:outline-none focus:border-blue-400/50 focus:ring-2 focus:ring-blue-500/15 transition-all duration-200 resize-none"
                   required
                 />
                 <div className="text-right text-slate-500 text-xs mt-1.5">

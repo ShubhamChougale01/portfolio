@@ -9,6 +9,7 @@ import WorkIndex from '@/site/WorkIndex';
 import { LINKS, PATH, PROJECTS, STORIES, TOOLS, type Project } from '@/site/content';
 import { AgentPlan, DRAWINGS, PartsList } from '@/site/drawings';
 import { useSiteSound } from '@/site/use-site-sound';
+import { useThemeColor } from '@/site/use-theme-color';
 import { useTour } from '@/site/use-tour';
 import { createDepth } from './depth';
 import '@/site/site.css';
@@ -90,6 +91,8 @@ const BlueprintHome = () => {
     if (heard.current !== section) whoosh(0.6);
     heard.current = section;
   }, [section, entered]);
+
+  useThemeColor(onPaper ? '#ffffff' : '#1546c8');
 
   /** Tabbing to something the camera hasn't reached yet should take the camera there. */
   const followFocus = (event: React.FocusEvent) => {

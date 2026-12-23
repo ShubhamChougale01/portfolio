@@ -5,6 +5,7 @@
 :root:has(.fp) body { background: #fff; }
 
 .fp {
+  color-scheme: light;
   --ground: #fff;
   --ink: #111;
   --accent-ink: #c8102e;
@@ -27,7 +28,8 @@
 .fp dd { color: var(--mark); white-space: nowrap; }
 .fp dt { font-size: 17px; }
 
-.fp-mast h1 { font-size: clamp(40px, 9.3vw, 142px); text-align: center; white-space: nowrap; }
+/* On phones the name fills the line exactly, whatever the width. */
+.fp-mast h1 { font-size: clamp(min(40px, (100vw - 36px) * 0.11), 9.3vw, 142px); text-align: center; white-space: nowrap; }
 .fp-dateline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; margin-top: 16px; border-block: 1px solid var(--ink); box-shadow: 0 -4px 0 -1px #fff, 0 -5px 0 -1px var(--ink); }
 .fp-dateline nav { display: flex; align-items: center; gap: 22px; font-weight: 600; }
 .fp-dateline nav a { padding-block: 9px; }
