@@ -1,14 +1,21 @@
 import { useEffect } from 'react';
-import { hoverNote, playMovement, setSound, startSoundOnGesture, thump } from '@/lib/soundtrack';
+import { hoverNote, playMovement, playScroll, setSound, startSoundOnGesture, thump } from '@/lib/soundtrack';
 
 /**
  * Sound for everything the visitor does inside `.site`, starting at their first
- * click. `movement` adds notes for moving the cursor and scrolling. `autoStart`
- * false leaves starting to the page's own sound controls.
+ * click. `movement` adds sound for moving the cursor and scrolling: scrolling
+ * plays notes, or a texture that runs backwards on the way up. `autoStart` false
+ * leaves starting to the page's own sound controls, and 'click' ignores keys.
  */
-export function useSiteSound(movement = true, autoStart = true) {
+export function useSiteSound(
+  movement = true,
+  autoStart: boolean | 'click' = true,
+  scrolling: 'notes' | 'texture' = 'notes'
+) {
   useEffect(() => {
-    const stopWaiting = autoStart ? startSoundOnGesture() : undefined;
+    const stopWaiting = autoStart
+      ? startSoundOnGesture(autoStart === 'click' ? ['pointerup'] : undefined)
+      : undefined;
     let last: Element | null = null;
     const onOver = (event: PointerEvent) => {
       const target = (event.target as Element).closest('.site a, .site button');
@@ -34,9 +41,17 @@ export function useSiteSound(movement = true, autoStart = true) {
       from = { x, y };
     };
     let scrolled = window.scrollY;
+    let scrolledAt = performance.now();
     const onScroll = () => {
       const distance = window.scrollY - scrolled;
       scrolled = window.scrollY;
+      const now = performance.now();
+      const seconds = (now - scrolledAt) / 1000;
+      scrolledAt = now;
+      if (scrolling === 'texture') {
+        playScroll(distance, seconds);
+        return;
+      }
       // The scale climbs and falls as each screenful goes by.
       const wave = 0.5 - Math.cos((scrolled / window.innerHeight) * Math.PI) / 2;
       playMovement('scroll', Math.abs(distance), wave, Math.sin(scrolled / 900) * 0.6);
@@ -55,5 +70,5 @@ export function useSiteSound(movement = true, autoStart = true) {
       document.removeEventListener('pointerdown', onDown);
       setSound(false);
     };
-  }, [movement, autoStart]);
+  }, [movement, autoStart, scrolling]);
 }

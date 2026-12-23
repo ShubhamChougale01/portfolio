@@ -269,7 +269,7 @@ export function soundDeclined() {
 }
 
 /** Start at the first click, tap or key press, the earliest a browser allows. */
-export function startSoundOnGesture() {
+export function startSoundOnGesture(gestures = ['pointerup', 'keydown']) {
   const controller = new AbortController();
   const begin = (event: Event) => {
     // Sound controls speak for themselves; don't fight their own click.
@@ -277,7 +277,7 @@ export function startSoundOnGesture() {
     controller.abort();
     if (!soundDeclined()) setSound(true);
   };
-  for (const type of ['pointerup', 'keydown']) {
+  for (const type of gestures) {
     window.addEventListener(type, begin, { signal: controller.signal });
   }
   return () => controller.abort();
@@ -302,8 +302,11 @@ export function glideTone(open: number, seconds: number) {
   if (rig) rig.tone.frequency.exponentialRampToValueAtTime(open, holdTone(rig) + seconds);
 }
 
-/** A rush of air for big transitions. */
-export function whoosh(strength = 1) {
+/**
+ * A rush of air for big transitions. `direction` sends it left to right (1) or
+ * right to left (-1); without one it picks.
+ */
+export function whoosh(strength = 1, direction?: 1 | -1) {
   if (!rig || !on) return;
   const { ctx, noise, effects } = rig;
   const now = ctx.currentTime;
@@ -320,7 +323,7 @@ export function whoosh(strength = 1) {
   gain.gain.setValueAtTime(0.0001, now);
   gain.gain.exponentialRampToValueAtTime(0.2 * strength, now + 0.5);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.5);
-  const side = Math.random() < 0.5 ? -0.7 : 0.7;
+  const side = 0.7 * (direction ?? (Math.random() < 0.5 ? -1 : 1));
   panner.pan.setValueAtTime(-side, now);
   panner.pan.linearRampToValueAtTime(side, now + 1.4);
   source.connect(band).connect(gain).connect(panner).connect(effects);
@@ -364,6 +367,77 @@ export function playMovement(kind: 'pointer' | 'scroll', pixels: number, place: 
   lastMoveNote = performance.now();
   const index = Math.round(Math.min(Math.max(place, 0), 1) * (SCALE.length - 1));
   bell(rig, effects, SCALE[index], now, kind === 'scroll' ? 0.06 : 0.045, pan);
+}
+
+/** Seconds of texture before it loops. */
+const TEXTURE_SECONDS = 2.6;
+interface Texture {
+  forward: { source: AudioBufferSourceNode; level: GainNode };
+  backward: { source: AudioBufferSourceNode; level: GainNode };
+}
+let texture: Texture | null = null;
+
+/**
+ * Hundreds of tiny plucks, each a sharp start and a fading tail. That lopsided
+ * shape is what makes the reversed copy sound like time running backwards.
+ */
+function buildTexture({ ctx, effects }: Rig): Texture {
+  const length = Math.floor(ctx.sampleRate * TEXTURE_SECONDS);
+  const forward = ctx.createBuffer(2, length, ctx.sampleRate);
+  const [left, right] = [forward.getChannelData(0), forward.getChannelData(1)];
+  for (let grain = 0; grain < 150; grain++) {
+    const start = Math.floor(Math.random() * length);
+    const tail = 0.03 + Math.random() * 0.13;
+    const pitch = hz(pick(SCALE) - 12);
+    const breath = Math.random();
+    const loud = 0.1 + Math.random() * 0.25;
+    const side = Math.random();
+    let hush = 0;
+    for (let i = 0; i < tail * 5 * ctx.sampleRate; i++) {
+      const t = i / ctx.sampleRate;
+      hush += (Math.random() * 2 - 1 - hush) * 0.25;
+      const value =
+        (Math.sin(t * pitch * Math.PI * 2) * (1 - breath) * 0.6 + hush * breath) *
+        Math.min(t / 0.002, 1) * Math.exp(-t / tail) * loud;
+      // Tails run past the end and back round to the start, so the loop has no seam.
+      const at = (start + i) % length;
+      left[at] += value * (1 - side);
+      right[at] += value * side;
+    }
+  }
+  const backward = ctx.createBuffer(2, length, ctx.sampleRate);
+  backward.copyToChannel(left.slice().reverse(), 0);
+  backward.copyToChannel(right.slice().reverse(), 1);
+
+  const play = (buffer: AudioBuffer) => {
+    const source = ctx.createBufferSource();
+    const level = ctx.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    level.gain.value = 0;
+    source.connect(level).connect(effects);
+    source.start();
+    return { source, level };
+  };
+  return { forward: play(forward), backward: play(backward) };
+}
+
+/** Scrolling, as a quiet texture: faster is fuller, and going back plays it in reverse. */
+export function playScroll(pixels: number, seconds: number) {
+  if (!rig || !on || pixels === 0) return;
+  texture ??= buildTexture(rig);
+  const now = rig.ctx.currentTime;
+  const speed = Math.min(Math.abs(pixels) / Math.max(seconds, 0.008) / 3200, 1);
+  for (const [{ source, level }, playing] of [
+    [texture.forward, pixels > 0],
+    [texture.backward, pixels < 0],
+  ] as const) {
+    source.playbackRate.setTargetAtTime(0.75 + speed * 0.7, now, 0.08);
+    level.gain.cancelScheduledValues(now);
+    level.gain.setTargetAtTime(playing ? 0.05 + speed * 0.3 : 0, now, 0.05);
+    // Settles by itself when no further movement arrives.
+    level.gain.setTargetAtTime(0, now + 0.12, 0.2);
+  }
 }
 
 /** The sound of the shockwave. */

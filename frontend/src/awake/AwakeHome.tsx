@@ -162,11 +162,12 @@ const AwakeHome = () => {
   useEffect(() => {
     if (showIntro) return;
     setMood(CHAPTERS[chapter].mood);
-    if (heard.current !== chapter) whoosh(0.6);
+    // Forwards passes from left to right, and back the other way.
+    if (heard.current !== chapter) whoosh(0.45, chapter > heard.current ? 1 : -1);
     heard.current = chapter;
   }, [chapter, showIntro]);
 
-  useSiteSound(true, resumeSound);
+  useSiteSound(true, resumeSound ? 'click' : false, 'texture');
 
   const ask = (next: number | null) => {
     swarm.current.scene.question = next;
