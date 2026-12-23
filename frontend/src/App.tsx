@@ -13,6 +13,7 @@ const PROFILES: Record<Profile, { Page: LazyExoticComponent<ComponentType>; grou
   1: { Page: lazy(() => import("./signal/SignalHome")), ground: "#08080b" },
   2: { Page: lazy(() => import("./blueprint/BlueprintHome")), ground: "#1546c8" },
   3: { Page: lazy(() => import("./frontpage/FrontPageHome")), ground: "#ffffff" },
+  4: { Page: lazy(() => import("./awake/AwakeHome")), ground: "#08080b" },
 };
 const ClassicPortfolio = lazy(() => import("./pages/Index"));
 const Main = PROFILES[MAIN_PROFILE];

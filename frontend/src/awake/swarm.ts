@@ -1,0 +1,289 @@
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  CustomBlending,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
+  PerspectiveCamera,
+  Points,
+  Scene,
+  ShaderMaterial,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+} from 'three';
+import { soundLevel } from '@/lib/soundtrack';
+import { CHAPTERS, type Chapter } from './chapters';
+import { SHAPES } from '@/signal/shapes';
+
+/**
+ * One particle system for the whole page. All shapes live on the GPU as vertex
+ * attributes; scrolling only changes which two are bound and how far between
+ * them we are, so morphing tens of thousands of points costs no CPU.
+ */
+
+const VERTEX = /* glsl */ `
+  attribute vec4 aFrom;
+  attribute vec4 aTo;
+  attribute vec4 aSeed;
+  uniform float uMix, uTime, uArrive, uWave, uSpeed, uAspect, uSize, uPointerOn;
+  uniform vec2 uPointer;
+  uniform vec3 uPulse;
+  varying float vAccent;
+  varying float vAlpha;
+
+  void main() {
+    float lag = aSeed.x * 0.45;
+    float m = smoothstep(lag, lag + 0.55, uMix);
+    vec3 p = mix(aFrom.xyz, aTo.xyz, m);
+    vec3 dir = normalize(aSeed.xyz - 0.5 + 0.001);
+
+    // Voice: strings ring in the middle and stay pinned at the ends.
+    float envelope = exp(-p.x * p.x * 0.14);
+    p.y += uWave * envelope * (
+      sin(p.x * 2.1 + uTime * 2.6 + p.z * 1.7) * 0.75 +
+      sin(p.x * 5.3 - uTime * 3.9 + p.z * 3.0) * 0.4);
+
+    // Loosen mid-morph, then settle.
+    p += dir * sin(m * 3.14159) * (0.7 + aSeed.w * 1.7);
+    p += sin(uTime * 0.8 + aSeed.xyz * 40.0) * 0.022;
+    p.y += uSpeed * (aSeed.w - 0.5) * 2.0;
+
+    float arrive = smoothstep(aSeed.w * 0.4, aSeed.w * 0.4 + 0.6, uArrive);
+    p = mix(dir * (9.0 + aSeed.w * 9.0), p, arrive);
+
+    vec4 view = modelViewMatrix * vec4(p, 1.0);
+    vec4 clip = projectionMatrix * view;
+    vec2 screen = clip.xy / clip.w;
+    vec2 square = vec2(uAspect, 1.0);
+
+    vec2 away = (screen - uPointer) * square;
+    float near = length(away) + 0.0001;
+    screen += away / near / square * exp(-near * near * 26.0) * 0.13 * uPointerOn;
+
+    vec2 out2 = (screen - uPulse.xy) * square;
+    float dist = length(out2) + 0.0001;
+    float front = (dist - uPulse.z * 1.7) * 5.0;
+    screen += out2 / dist / square * exp(-front * front) * exp(-uPulse.z * 1.8) * 0.3;
+
+    clip.xy = screen * clip.w;
+    gl_Position = clip;
+    gl_PointSize = uSize * (0.6 + aSeed.y * 0.9) * (10.0 / max(-view.z, 1.0));
+    vAccent = mix(aFrom.w, aTo.w, m);
+    vAlpha = (0.45 + aSeed.z * 0.55) * smoothstep(17.0, 8.0, -view.z);
+  }
+`;
+
+// Premultiplied output: uGlow slides the blend from normal (dark ink on a bright
+// ground) to additive (light on black) without switching blend modes.
+const FRAGMENT = /* glsl */ `
+  uniform vec3 uInk, uAccent;
+  uniform float uOpacity, uGlow;
+  varying float vAccent;
+  varying float vAlpha;
+
+  void main() {
+    float d = length(gl_PointCoord - 0.5);
+    if (d > 0.5) discard;
+    float a = smoothstep(0.5, 0.25, d) * vAlpha * uOpacity;
+    gl_FragColor = vec4(mix(uInk, uAccent, vAccent) * a, a * (1.0 - uGlow));
+  }
+`;
+
+export interface SwarmInput {
+  /** Fractional chapter: 2.5 is halfway between the third and fourth. */
+  progress: number;
+  /** False while the intro still covers the page. */
+  active: boolean;
+}
+
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const TAU = Math.PI * 2;
+
+/** Colours go to the screen exactly as written in CSS, so skip conversion. */
+const raw = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  return new Color((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
+};
+/** Near-black only: additive light would bleach the accents on a coloured ground. */
+const isDark = (hex: string) => {
+  const c = raw(hex);
+  return c.r * 0.3 + c.g * 0.59 + c.b * 0.11 < 0.1 ? 1 : 0;
+};
+
+/** Throws when WebGL is unavailable; the page reads fine without it. */
+export function createSwarm(canvas: HTMLCanvasElement, input: SwarmInput, still: boolean) {
+  const renderer = new WebGLRenderer({ canvas, alpha: true, powerPreference: 'high-performance' });
+  const count = window.innerWidth < 768 ? 11000 : 26000;
+
+  const scene = new Scene();
+  const camera = new PerspectiveCamera(45, 1, 0.1, 60);
+  camera.position.z = 10;
+
+  const forms = CHAPTERS.map((c) => new BufferAttribute(SHAPES[c.shape](count), 4));
+  const looks = CHAPTERS.map((c) => ({
+    ink: raw(c.ink),
+    accent: raw(c.accent),
+    glow: isDark(c.ground) * 0.75,
+  }));
+
+  const geometry = new BufferGeometry();
+  const seeds = new Float32Array(count * 4).map(() => Math.random());
+  geometry.setAttribute('aSeed', new BufferAttribute(seeds, 4));
+  geometry.setAttribute('aFrom', forms[0]);
+  geometry.setAttribute('aTo', forms[1]);
+  geometry.setDrawRange(0, count);
+
+  const uniforms = {
+    uMix: { value: 0 },
+    uTime: { value: 0 },
+    uArrive: { value: still ? 1 : 0 },
+    uWave: { value: 0 },
+    uSpeed: { value: 0 },
+    uAspect: { value: 1 },
+    uSize: { value: 3 },
+    uPointer: { value: new Vector2(9, 9) },
+    uPointerOn: { value: still ? 0 : 1 },
+    uPulse: { value: new Vector3(0, 0, 99) },
+    uInk: { value: new Color() },
+    uAccent: { value: new Color() },
+    uOpacity: { value: 1 },
+    uGlow: { value: 1 },
+  };
+  const material = new ShaderMaterial({
+    vertexShader: VERTEX,
+    fragmentShader: FRAGMENT,
+    uniforms,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    blending: CustomBlending,
+    blendSrc: OneFactor,
+    blendDst: OneMinusSrcAlphaFactor,
+    premultipliedAlpha: true,
+  });
+  const points = new Points(geometry, material);
+  points.frustumCulled = false;
+  scene.add(points);
+
+  let viewWidth = 1;
+  let narrow = false;
+  const resize = () => {
+    const { innerWidth: w, innerHeight: h } = window;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    viewWidth = 2 * camera.position.z * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect;
+    narrow = w < 900;
+    uniforms.uAspect.value = w / h;
+    uniforms.uSize.value = 2.6 * dpr * Math.max(h / 900, 0.8);
+  };
+  resize();
+
+  const toScreen = (e: PointerEvent) =>
+    [(e.clientX / window.innerWidth) * 2 - 1, 1 - (e.clientY / window.innerHeight) * 2] as const;
+  const look = new Vector2();
+  const onMove = (e: PointerEvent) => {
+    if (e.pointerType === 'touch') return;
+    look.set(...toScreen(e));
+    uniforms.uPointer.value.copy(look);
+  };
+  const onDown = (e: PointerEvent) => {
+    const [x, y] = toScreen(e);
+    uniforms.uPulse.value.set(x, y, 0);
+  };
+
+  let progress = input.progress;
+  let bound = 0;
+  let angle = 0;
+  let level = 0;
+  let last = performance.now();
+  let frame = 0;
+
+  const draw = (now: number) => {
+    frame = requestAnimationFrame(draw);
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+
+    const before = progress;
+    if (still) progress = Math.round(input.progress);
+    else progress = mix(progress, input.progress, 1 - Math.exp(-7 * dt));
+    if (!still) {
+      uniforms.uTime.value += dt;
+      uniforms.uPulse.value.z += dt;
+      if (input.active) uniforms.uArrive.value = Math.min(uniforms.uArrive.value + dt / 1.9, 1);
+      const speed = dt > 0 ? Math.min(Math.abs(progress - before) / dt, 2) : 0;
+      uniforms.uSpeed.value = mix(uniforms.uSpeed.value, speed * 0.35, 0.1);
+    }
+
+    const from = Math.min(Math.floor(progress), CHAPTERS.length - 2);
+    const t = progress - from;
+    if (from !== bound) {
+      geometry.setAttribute('aFrom', forms[from]);
+      geometry.setAttribute('aTo', forms[from + 1]);
+      bound = from;
+    }
+    uniforms.uMix.value = t;
+
+    const a = CHAPTERS[from];
+    const b = CHAPTERS[from + 1];
+    // The swarm breathes with the music, and the voice strings ring louder.
+    if (!still) level = mix(level, soundLevel(), 1 - Math.exp(-8 * dt));
+    uniforms.uWave.value = (1 + level * 0.7) * ((a.shape === 'wave' ? 1 - t : 0) + (b.shape === 'wave' ? t : 0));
+    const opacity = (c: Chapter) => (narrow && c.narrowOpacity) || (c.opacity ?? 1);
+    uniforms.uOpacity.value = mix(opacity(a), opacity(b), t);
+
+    // The ground flips at the halfway mark, so ink must flip with it.
+    const near = looks[t > 0.5 ? from + 1 : from];
+    const ease = still ? 1 : 1 - Math.exp(-9 * dt);
+    uniforms.uInk.value.lerp(near.ink, ease);
+    uniforms.uAccent.value.lerp(near.accent, ease);
+    uniforms.uGlow.value = mix(uniforms.uGlow.value, near.glow, ease);
+
+    const side = mix(a.side, b.side, t);
+    if (narrow) {
+      const fit = Math.min(viewWidth / 7.6, 0.75);
+      points.position.set(0, mix(a.narrowLift ?? 2.05, b.narrowLift ?? 2.05, t), 0);
+      points.scale.setScalar(fit * mix(a.narrowScale ?? 1, b.narrowScale ?? 1, t));
+    } else {
+      points.position.set(side * viewWidth * 0.23, mix(a.lift ?? 0, b.lift ?? 0, t), 0);
+      points.scale.setScalar(Math.min(viewWidth / 13, 1.05) * mix(a.scale ?? 1, b.scale ?? 1, t));
+    }
+
+    points.scale.multiplyScalar(1 + level * 0.12);
+
+    const spin = mix(a.spin ?? 0, b.spin ?? 0, t);
+    if (!still) {
+      angle += spin * dt;
+      // Shapes meant to be read face-on unwind to the nearest full turn.
+      if (spin < 0.04) angle = mix(angle, Math.round(angle / TAU) * TAU, 1 - Math.exp(-5 * dt));
+    }
+    const turn = still ? 0 : 1 - Math.exp(-5 * dt);
+    points.rotation.y = angle + mix(points.rotation.y - angle, look.x * 0.4, turn);
+    points.rotation.x = mix(points.rotation.x, -look.y * 0.28, turn);
+
+    renderer.render(scene, camera);
+  };
+  uniforms.uInk.value.copy(looks[Math.round(progress)].ink);
+  uniforms.uAccent.value.copy(looks[Math.round(progress)].accent);
+  frame = requestAnimationFrame(draw);
+
+  window.addEventListener('resize', resize);
+  if (!still) {
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerdown', onDown, { passive: true });
+  }
+
+  return () => {
+    cancelAnimationFrame(frame);
+    window.removeEventListener('resize', resize);
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerdown', onDown);
+    geometry.dispose();
+    material.dispose();
+    renderer.dispose();
+  };
+}
